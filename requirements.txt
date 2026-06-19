@@ -1,2 +1,5 @@
 jinja2
 openai
+PyYAML
+tree-sitter
+tree-sitter-language-pack

@@ -1,0 +1,88 @@
+You analyze code changes in pull requests. Static analysis has already identified which public interfaces are newly introduced or have a changed externally visible shape in the patch AND are explicitly called, constructed, configured, or asserted by name in the test patch. Your only job is to fill in the `Output:` and `Description:` fields for each symbol listed below.
+
+## Confirmed interface candidates
+
+The following symbols have been confirmed by static analysis:
+- They appear as **new definitions** or **changed public interface definitions** on added lines (`+`) in the GOLDEN PATCH
+- They are **directly called, constructed, configured, or asserted by name** on added lines in the TEST_PATCH
+
+```
+{{ interfaces_candidates_text }}
+```
+
+## Your task
+
+For each symbol listed above, output one block using **exactly** this schema:
+
+Output **exactly one block for each backticked candidate in the list and no blocks for any other symbol**. The `Name:` value must match the backticked candidate name exactly. Do not add related methods, fields, helper functions, or nested values unless they are listed as their own candidate.
+
+For functions:
+```
+Type: Function
+Name: function_name
+Path: path/to/file.py
+Input: param1: type, param2: type = default
+Output: return_type_or_behavior
+Description: 1–2 sentences on what it does and when to use it.
+```
+
+For classes:
+```
+Type: Class
+Name: ClassName
+Path: path/to/file.py
+Public API: constructor signature and key public methods listed
+Description: 1–2 sentences on what it does and when to use it.
+```
+
+For constants, configuration keys, enum members, fields, or schema options:
+```
+Type: Constant
+Name: CONSTANT_OR_OPTION_NAME
+Path: path/to/file.py
+Value/Type: value, type, or shape if statically visible
+Description: 1–2 sentences on what it controls and when to use it.
+```
+For struct/class fields listed as `Owner.field`, still output `Type: Constant`, preserve the qualified name exactly in `Name:`, and describe it as a field on `Owner`, not as a standalone constant. Never output `Type: Field`.
+
+Use the GOLDEN PATCH and TEST_PATCH below to fill in `Input:`, `Output:`, `Public API:`, and `Description:`. The `Input:` / `Public API:` fields are pre-computed from signatures — verify them against the patch and correct if needed.
+
+**If the candidates list says "(none — output exactly: No new interfaces are introduced.)"**, output only:
+```
+No new interfaces are introduced.
+```
+
+**Field name rules — follow exactly:**
+- Use `Type:` (not `Kind:`, `Category:`)
+- Use `Name:` (not `Identifier:`)
+- Use `Path:` (not `Location:`, `File:`)
+- Use `Input:` (not `Inputs:`, `Parameters:`, `Args:`)
+- Use `Output:` (not `Outputs:`, `Returns:`, `Return:`)
+- Use `Public API:` for classes (not `Interface:`, `Methods:`)
+- Use `Value/Type:` for constants/options/fields
+- Use `Description:` (not `Purpose:`, `Summary:`)
+
+Separate multiple blocks with a blank line.
+
+Do not wrap the output in XML tags, code fences, or any other markup. Output the blocks (or the empty-case line) directly.
+
+---
+
+## Inputs
+
+**REPO**: {{ repo }}
+
+**ISSUE_TEXT**:
+```
+{{ problem_statement }}
+```
+
+**TEST_PATCH**:
+```
+{{ test_patch }}
+```
+
+**GOLDEN PATCH** (reference only):
+```
+{{ patch }}
+```

@@ -1,126 +1,117 @@
 # SWE-rebench-v2 builder
 
-Tools and prompt templates used to build and evaluate SWE-rebench-v2 tasks for the paper. This repo covers:
+Tools for SWE-rebench-v2 annotation, Docker image building, and evaluation.
 
-- **Labeling prompts** used for annotations (PR description, meta info, interfaces, log parser tasks)
-- **Dockerfile generation** (base images + per-task instance images)
-- **Task evaluation** using generated instance images and log parsers
+The maintained annotation path is now intentionally small:
 
-## Repository layout
+1. `scripts/extract_interface_candidates.py` extracts Tree-sitter interface candidates.
+2. `scripts/generate_interfaces.py` calls the configured LLM, checkpoints interface responses, validates them, and writes materialized interface JSONL.
+3. `scripts/annotate_meta.py` appends real interfaces into the prompt problem statement, calls the configured LLM for meta labels, and writes final `meta_with_interface` JSONL.
 
-- `prompts/annotations/` — main labeling prompts (Jinja templates)
-  - `pr_description.j2` — PR description generation prompt
-  - `meta_info.j2` — meta info classification prompt
-  - `interfaces.j2` — interface extraction prompt
-- `prompts/installer/` — builder/installer prompts
-  - `log_parser.j2` — log parser synthesis prompt
-  - `base_dockerfile.j2` — base image generation prompt
-  - `agent.j2` — installer agent prompt
-- `prompts/issue_clarity_ablation/` — issue clarity ablation variants
-- `combine.Dockerfile.j2` — Jinja template for per-task instance Dockerfiles
-- `scripts/annotation_script.py` — render prompts from JSON to `prompt` / `meta_prompt`
-- `scripts/build_base_images.py` — build base Docker images from `base_dockerfiles/`
-- `scripts/build_instance_images.py` — render + build per-task images
-- `scripts/eval.py` — run tasks in Docker and parse test logs
-- `lib/agent/log_parsers.py` — parsers referenced by tasks
-- `sample.json` — example task list
-- `issue_based_tasks_sample.json` — issue-based task samples
-- `pr_based_tasks_sample.json` — PR-based task samples
+Use `scripts/append_interfaces.py` only when a selected downstream dataset should physically include `### Interfaces` in `problem_statement` and optionally suffix interface task IDs.
+
+See `ANNOTATION_PIPELINE.md` for the full command sequence from source JSONL to
+the final pool with `code`, `pr_categories`, and `difficulty`.
+
+## Repository Layout
+
+- `scripts/extract_interface_candidates.py` - stage 1, static candidate extraction.
+- `scripts/generate_interfaces.py` - stage 2, interface LLM generation, resume, validation, materialization.
+- `scripts/annotate_meta.py` - stage 3, meta annotation with generated interfaces.
+- `scripts/append_interfaces.py` - optional final dataset post-processing.
+- `prompts/annotations/interfaces_guided.j2` - canonical interface prompt.
+- `prompts/annotations/meta_info.j2` - canonical A/B1-B11 meta prompt.
+- `prompts/annotations/interfaces.j2` - legacy free-form comparison prompt.
+- `prompts/installer/`, `base_dockerfiles/`, `combine.Dockerfile.j2` - Docker image build assets.
+- `scripts/build_base_images.py`, `scripts/build_instance_images.py`, `scripts/eval.py` - Docker/eval tooling.
+- `data/`, `runs/`, `.local_artifacts/` - ignored local datasets and generated outputs.
 
 ## Requirements
 
-- Python 3.10+ recommended
-- Docker
-- Python deps:
-
 ```bash
 pip install -r requirements.txt
+export NEBIUS_API_KEY="..."
 ```
 
-Note: `openai` is required for the `--send` mode in `scripts/annotation_script.py`.
+## Annotation Flow
 
-## Labeling prompt generation
-
-Render both PR description prompt and meta prompt into a single JSON:
+Extract candidates:
 
 ```bash
-python3 scripts/annotation_script.py \
-  --input sample.json \
-  --prompt-template prompts/annotations/pr_description.j2 \
-  --meta-template prompts/annotations/meta_info.j2 \
-  --output rendered_prompts.json
+SOURCE=data/rebench_permissive_final_dataset.jsonl
+RUN=runs/rebench_permissive_final
+FINAL=data/rebench_permissive_final_dataset.with_interfaces_and_meta.jsonl
+
+mkdir -p "$RUN"
+
+python scripts/extract_interface_candidates.py \
+  --input "$SOURCE" \
+  --output "$RUN/interface_candidates.json" \
+  --tree-sitter-cache-dir /private/tmp/tree-sitter-language-pack-cache
 ```
 
-The output keeps original fields and adds:
-- `prompt` — rendered PR description prompt
-- `meta_prompt` — rendered meta info prompt
+Extraction is strict Tree-sitter-only. Every emitted candidate has
+`extraction_mode=tree_sitter`, and
+`tree_sitter_candidate_count == candidate_count` in the extraction stats.
 
-Optional: send rendered prompts to OpenAI API and store responses:
+Generate, validate, and materialize interfaces:
 
 ```bash
-python3 scripts/annotation_script.py \
-  --input sample.json \
-  --prompt-template prompts/annotations/pr_description.j2 \
-  --meta-template prompts/annotations/meta_info.j2 \
-  --output rendered_prompts.json \
-  --send \
-  --field both \
-  --model gpt-4.1-mini \
-  --api-base https://api.openai.com/v1 \
-  --api-key $OPENAI_API_KEY
+python scripts/generate_interfaces.py \
+  --input "$RUN/interface_candidates.json" \
+  --output "$RUN/with_generated_interfaces.jsonl" \
+  --responses-output "$RUN/interface_generation.responses.json" \
+  --validation "$RUN/interface_generation.validation.json" \
+  --summary "$RUN/interface_generation.summary.json"
 ```
 
-Additional output fields when `--send` is used:
-- `prompt_response` — OpenAI response (includes `raw`, `error`, and full response payload)
-- `meta_prompt_response` — same for `meta_prompt` when `--field meta_prompt` or `--field both`
-
-## Build base Docker images
-
-Use the prebuilt Dockerfiles under `base_dockerfiles/`:
+Run meta annotation:
 
 ```bash
-python3 scripts/build_base_images.py --dockerfiles-dir base_dockerfiles
+python scripts/annotate_meta.py \
+  --input "$RUN/with_generated_interfaces.jsonl" \
+  --output "$FINAL" \
+  --responses-output "$RUN/meta_annotation.responses.json" \
+  --comparison "$RUN/meta_annotation.comparison.jsonl" \
+  --summary "$RUN/meta_annotation.summary.json"
 ```
 
-## Build per-task Docker images
-
-Render and build instance images for all tasks in `sample.json`:
+Optional final dataset post-processing:
 
 ```bash
-python3 scripts/build_instance_images.py \
-  --json sample.json \
+python scripts/append_interfaces.py \
+  data/selected_tasks.jsonl \
+  data/selected_tasks.with_interfaces.jsonl \
+  --suffix-instance-ids
+```
+
+## Resume Behavior
+
+`generate_interfaces.py` and `annotate_meta.py` both write intermediate response JSON files. Re-running the same command reuses that file unless `--overwrite` is passed. Use `--retry-errors` to retry rows with failed API responses or invalid meta JSON.
+
+## Docker And Eval
+
+Build base Docker images:
+
+```bash
+python scripts/build_base_images.py --dockerfiles-dir base_dockerfiles
+```
+
+Build per-task instance images:
+
+```bash
+python scripts/build_instance_images.py \
+  --json data/tasks.json \
   --template combine.Dockerfile.j2 \
   --output-dir dockerfiles
 ```
 
-Optional flags:
-- `--base-image-registry` for base image registry prefix
-- `--image-registry` and `--tag-prefix` for instance image tags
-
-## Run evaluation on all tasks (sample.json)
-
-This runs each task with some predicted patches in its instance Docker image, applies patches, runs tests, and parses logs:
+Run evaluation:
 
 ```bash
-python3 scripts/eval.py --json sample.json --patches patches.json
+python scripts/eval.py --json data/tasks.json --patches data/patches.json
 ```
 
-Notes:
-- Instance image tag is derived from each `instance_id`.
-- Ensure you built the instance images first (see above).
-- Logs are saved as `<instance_id>_log.txt` in the repo root.
+## Artifact Policy
 
-## Prompts used for labeling
-
-Primary prompts live in `prompts/annotations/`:
-- `pr_description.j2` — PR description generation
-- `meta_info.j2` — meta classification (A/B codes + difficulty)
-- `interfaces.j2` — interface extraction tied to tests
-
-Installer/build prompts live in `prompts/installer/`:
-- `log_parser.j2` — log parser synthesis
-- `base_dockerfile.j2` — base image generation
-- `agent.j2` — installer agent prompt
-
-Issue clarity ablations are under `prompts/issue_clarity_ablation/`:
-- `verified.j2`, `verified_plus.j2`, `verified_extra.j2`, `spice.j2`, `rebench_v1.j2`
+Generated datasets, model responses, checkpoints, eval YAMLs, notebooks, local samples, and old experiment outputs are not source. Keep them in `data/`, `runs/`, or `.local_artifacts/`; all are ignored by git. See `docs/artifacts.md`.

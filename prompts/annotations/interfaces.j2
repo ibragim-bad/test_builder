@@ -1,48 +1,65 @@
+LEGACY PROMPT. New annotation runs should use `prompts/annotations/interfaces_guided.j2` after Tree-sitter candidate extraction. Use this prompt only for one-off free-form comparisons.
+
 You analyze code changes in pull requests. Your task is to extract information about changed interfaces and signatures that are explicitly checked in the tests.
 
 ## Decision Process
 
-1. Identify new functions or classes
+1. Identify new functions or classes introduced in the **GOLDEN PATCH**
 2. Identify functions or classes whose signatures have changed significantly (arguments changed, not just indentation)
-3. Use the test patch to see which of them, if any, are explicitly called in the new test code
+3. Use the **TEST_PATCH** to see which of them, if any, are explicitly called or constructed in the new test code
 
-Ignore as interfaces:
+Include only symbols that:
+- appear in the production patch as new or with a clearly changed signature, AND
+- are directly called, constructed, or imported in the TEST_PATCH
 
-- Purely internal helpers (for example names starting with "_" and not used directly in tests)
+Ignore:
+- Purely internal helpers (names starting with `_` and not used directly in tests)
 - Type aliases, enums, simple data or config holders
 - Constructors or trivial overrides that only support other documented interfaces
 - Constants, flags, small config values, and simple data declarations
-- Anything that is not explicitly called in the test patch
-
+- Anything not explicitly called or imported in the test patch
 
 ## Output Format
 
-Output must be wrapped in a single root tag:
+For each qualifying interface, output one block using **exactly** this schema:
 
 ```
-<ANSWER>Method: <ClassName.method_name(self, key_params...)> Location:  Inputs: <important parameters, types or roles, and key constraints> Outputs: <return type or behavior, including important error conditions> Description: <1 to 2 sentences on what it does and when to use it>
-
-Function: <function_name(key_params...)>
-Location:
-Inputs: <important parameters, types or roles, and key constraints>
-Outputs: <return type or behavior, including important error conditions>
-Description: <1 to 2 sentences on what it does and when to use it>
-
-...repeat blocks for each interface...</ANSWER>
+Type: Function
+Name: function_name
+Path: path/to/file.py
+Input: param1: type, param2: type = default
+Output: return_type_or_behavior
+Description: 1–2 sentences on what it does and when to use it.
 ```
 
-If there are no qualifying interfaces, output exactly:
+For classes, use:
 
 ```
-<ANSWER>No new interfaces are introduced.</ANSWER>
+Type: Class
+Name: ClassName
+Path: path/to/file.py
+Public API: constructor signature and key public methods listed
+Description: 1–2 sentences on what it does and when to use it.
 ```
 
-Guidelines:
+Separate multiple blocks with a blank line.
 
-- Only include symbols that:
-  - appear in the production patch with a changed signature as new or clearly changed, and
-  - are directly constructed or called in {{ test_patch }}
-- Keep descriptions technical and concise
+**Field name rules — follow exactly:**
+- Use `Type:` (not `Kind:`, `Category:`)
+- Use `Name:` (not `Identifier:`)
+- Use `Path:` (not `Location:`, `File:`)
+- Use `Input:` (not `Inputs:`, `Parameters:`, `Args:`)
+- Use `Output:` (not `Outputs:`, `Returns:`, `Return:`)
+- Use `Public API:` for classes (not `Interface:`, `Methods:`)
+- Use `Description:` (not `Purpose:`, `Summary:`)
+
+If there are **no qualifying interfaces**, output exactly this line and nothing else:
+
+```
+No new interfaces are introduced.
+```
+
+Do not wrap the output in XML tags, code fences, or any other markup. Output the blocks (or the empty-case line) directly.
 
 ---
 

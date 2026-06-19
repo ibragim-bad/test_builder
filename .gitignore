@@ -21,13 +21,45 @@ build/
 dist/
 *.egg-info/
 
+# Local secrets
+.env
+.env.*
+*.secret
+
+# Local datasets and generated artifacts
+data/
+runs/
+.local_artifacts/
+dockerfiles/
+
 # Project runtime outputs
 logs/
 *_log.txt
 eval_report.json
 
+# Annotation/eval outputs written at repository root
+*.jsonl
+*.checkpoint.json
+*.summary.json
+*.manifest.json
+*.out.json
+evals_*.yaml
+final_dataset*
+new_prs_upd*
+rendered_prompts*.json
+interfaces_*output*.json
+interfaces_*candidates*.json
+meta_*deepseek*.json
+meta_*claude*.json
+meta_*glm*.json
+pipeline_one_task*.json
+rebench_v2_rl_*.json
+rebench_v2_rl_*.txt
+iids.txt
+
 # Jupyter
 .ipynb_checkpoints/
+*.ipynb
 
 # OS/editor junk
 .DS_Store
