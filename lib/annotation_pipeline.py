@@ -13,6 +13,7 @@ from jinja2 import Environment, StrictUndefined, meta
 
 EMPTY_INTERFACE = "No new interfaces are introduced."
 ALLOWED_META_CODES = {"A", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11"}
+ALLOWED_DIFFICULTIES = {"easy", "medium", "hard"}
 NAME_RE = re.compile(r"^\s*Name:\s*`?([^`\n]+?)`?\s*$", flags=re.MULTILINE)
 
 
@@ -241,7 +242,11 @@ def should_retry_meta_response(response: dict[str, Any] | None, retry_errors: bo
     if response.get("error") or response.get("json_error"):
         return True
     parsed = response.get("json")
-    return not isinstance(parsed, dict) or parsed.get("code") not in ALLOWED_META_CODES
+    return (
+        not isinstance(parsed, dict)
+        or parsed.get("code") not in ALLOWED_META_CODES
+        or parsed.get("difficulty") not in ALLOWED_DIFFICULTIES
+    )
 
 
 def response_text(response: dict[str, Any] | None) -> str:

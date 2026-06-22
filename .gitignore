@@ -32,6 +32,14 @@ runs/
 .local_artifacts/
 dockerfiles/
 
+# GitHub PR collection outputs
+pr_collection/
+*.repos_done
+*.tsv
+*.log
+fails.txt
+*_repos_*_stars*.txt
+
 # Project runtime outputs
 logs/
 *_log.txt

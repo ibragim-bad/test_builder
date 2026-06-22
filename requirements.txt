@@ -3,3 +3,5 @@ openai
 PyYAML
 tree-sitter
 tree-sitter-language-pack
+requests
+unidiff

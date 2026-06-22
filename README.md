@@ -2,6 +2,75 @@
 
 Tools for SWE-rebench-v2 annotation, Docker image building, and evaluation.
 
+## GitHub PR Collection
+
+Use this first only when you need to collect raw GitHub pull-request rows before the downstream filtering and annotation steps in this repository. If `data/rebench_permissive_final_dataset.jsonl` already exists, skip to `Annotation Flow`.
+
+The collection order is:
+
+```text
+fetch_repos.py -> filter_repos_by_license.py -> fetch_prs.py -> filter_prs_output.py
+```
+
+Example for one language:
+
+```bash
+pip install -r requirements.txt
+export GITHUB_TOKEN="<your_github_token>"
+
+LANGUAGE=Python
+LANG=python
+START_DATE=2026-05-15
+END_DATE=2026-06-15
+CREATED_AFTER=2016-01-01
+MIN_STARS=100
+DAYS_BACK=3
+WORKERS=6
+LICENSE_WORKERS=4
+RUN="data/pr_collection/${LANG}_${START_DATE}_${END_DATE}"
+
+mkdir -p "$RUN"
+
+python scripts/github_pr_collection/fetch_repos.py \
+  --language "$LANGUAGE" \
+  --created-after "$CREATED_AFTER" \
+  --min-stars "$MIN_STARS" \
+  --days-back "$DAYS_BACK" \
+  --output "$RUN/${LANG}_repos_${MIN_STARS}_stars.txt"
+
+python scripts/github_pr_collection/filter_repos_by_license.py \
+  --repos-file "$RUN/${LANG}_repos_${MIN_STARS}_stars.txt" \
+  --output "$RUN/${LANG}_repos_${MIN_STARS}_stars_permissive.txt" \
+  --license-policy permissive-only \
+  --workers "$LICENSE_WORKERS"
+
+python scripts/github_pr_collection/fetch_prs.py \
+  --repos-file "$RUN/${LANG}_repos_${MIN_STARS}_stars_permissive.txt" \
+  --start-date "$START_DATE" \
+  --end-date "$END_DATE" \
+  --progress-jsonl "$RUN/new_prs_${LANG}_permissive.jsonl" \
+  --done-repos-file "$RUN/new_prs_${LANG}_permissive.repos_done" \
+  --repo-status-jsonl "$RUN/new_prs_${LANG}_permissive.repo_status.jsonl" \
+  --workers "$WORKERS"
+
+python scripts/github_pr_collection/filter_prs_output.py \
+  "$RUN/new_prs_${LANG}_permissive.jsonl"
+```
+
+The raw PR output is:
+
+```text
+$RUN/new_prs_${LANG}_permissive.jsonl
+```
+
+The preliminary filtered output for the downstream builder/annotation stages is:
+
+```text
+$RUN/new_prs_${LANG}_permissive_upd.jsonl
+```
+
+`fetch_prs.py` writes `--progress-jsonl` as the primary crash-safe output. Pass `--output-jsonl` only when you intentionally need an additional final copy. `filter_prs_output.py` writes a sibling file with `_upd` before the extension and applies the first-pass benchmark quality filters. Repeat the same command sequence with a different `LANGUAGE`/`LANG` pair for other languages.
+
 The maintained annotation path is now intentionally small:
 
 1. `scripts/extract_interface_candidates.py` extracts Tree-sitter interface candidates.
@@ -15,6 +84,7 @@ the final pool with `code`, `pr_categories`, and `difficulty`.
 
 ## Repository Layout
 
+- `scripts/github_pr_collection/` - GitHub repository, license, PR collection, and preliminary PR filtering scripts.
 - `scripts/extract_interface_candidates.py` - stage 1, static candidate extraction.
 - `scripts/generate_interfaces.py` - stage 2, interface LLM generation, resume, validation, materialization.
 - `scripts/annotate_meta.py` - stage 3, meta annotation with generated interfaces.
