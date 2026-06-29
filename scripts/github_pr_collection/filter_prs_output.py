@@ -41,6 +41,8 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".py",
     ".pyi",
     ".java",
+    ".kt",
+    ".kts",
     ".ts",
     ".tsx",
     ".mts",
@@ -53,6 +55,7 @@ SUPPORTED_SOURCE_SUFFIXES = {
 LANGUAGE_SOURCE_SUFFIXES = {
     "go": {".go"},
     "java": {".java"},
+    "kotlin": {".kt", ".kts"},
     "lua": {".lua"},
     "python": {".py", ".pyi"},
     "rust": {".rs"},
@@ -63,6 +66,8 @@ INLINE_TEST_SUFFIXES = {
     ".py",
     ".pyi",
     ".java",
+    ".kt",
+    ".kts",
     ".ts",
     ".tsx",
     ".mts",
@@ -76,6 +81,18 @@ INLINE_TEST_PATTERNS = {
     ".py": re.compile(r"\b(def\s+test_[A-Za-z0-9_]*|class\s+Test[A-Za-z0-9_]*|pytest\.|unittest\.)"),
     ".pyi": re.compile(r"\b(def\s+test_[A-Za-z0-9_]*|class\s+Test[A-Za-z0-9_]*|pytest\.|unittest\.)"),
     ".java": re.compile(r"(@Test\b|\bclass\s+\w*Test\b|\bvoid\s+test[A-Z_a-z0-9]*\s*\()"),
+    ".kt": re.compile(
+        r"(@Test\b|"
+        r"\bclass\s+\w*(?:Test|Tests|Spec)\b|"
+        r"\bfun\s+`?test[_ A-Za-z0-9]*`?\s*\(|"
+        r"\b(?:describe|context|it|should)\s*\()"
+    ),
+    ".kts": re.compile(
+        r"(@Test\b|"
+        r"\bclass\s+\w*(?:Test|Tests|Spec)\b|"
+        r"\bfun\s+`?test[_ A-Za-z0-9]*`?\s*\(|"
+        r"\b(?:describe|context|it|should)\s*\()"
+    ),
     ".ts": re.compile(r"\b(describe|it|test)\s*\("),
     ".tsx": re.compile(r"\b(describe|it|test)\s*\("),
     ".mts": re.compile(r"\b(describe|it|test)\s*\("),
