@@ -50,6 +50,15 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".lua",
     ".scala",
 }
+LANGUAGE_SOURCE_SUFFIXES = {
+    "go": {".go"},
+    "java": {".java"},
+    "lua": {".lua"},
+    "python": {".py", ".pyi"},
+    "rust": {".rs"},
+    "scala": {".scala"},
+    "typescript": {".ts", ".tsx", ".mts", ".cts"},
+}
 INLINE_TEST_SUFFIXES = {
     ".py",
     ".pyi",
@@ -86,6 +95,12 @@ INLINE_TEST_PATTERNS = {
         r"|\b(?:should|must|can)\s+\""
     ),
 }
+
+
+def source_suffixes_for_language(language: Optional[str]) -> Set[str]:
+    if not language:
+        return SUPPORTED_SOURCE_SUFFIXES
+    return LANGUAGE_SOURCE_SUFFIXES.get(language.strip().lower(), SUPPORTED_SOURCE_SUFFIXES)
 
 
 def parse_args() -> argparse.Namespace:
@@ -196,12 +211,16 @@ def changed_files_from_patch(patch_text: str) -> Set[str]:
     return files
 
 
-def is_supported_source_file(path: str) -> bool:
-    return Path(path).suffix.lower() in SUPPORTED_SOURCE_SUFFIXES
+def is_supported_source_file(path: str, source_suffixes: Set[str]) -> bool:
+    return Path(path).suffix.lower() in source_suffixes
 
 
-def count_supported_source_files(patch_text: str) -> int:
-    return sum(1 for path in changed_files_from_patch(patch_text) if is_supported_source_file(path))
+def count_supported_source_files(patch_text: str, source_suffixes: Set[str]) -> int:
+    return sum(
+        1
+        for path in changed_files_from_patch(patch_text)
+        if is_supported_source_file(path, source_suffixes)
+    )
 
 
 def is_test_path(path: str) -> bool:
@@ -382,6 +401,7 @@ def filter_rejection_reason(
     min_source_files: int,
     min_test_files: int,
     min_added_lines: int,
+    source_suffixes: Set[str],
 ) -> Optional[str]:
     meta = record.get("meta") or {}
     num_modified = coerce_num_modified(meta)
@@ -398,9 +418,9 @@ def filter_rejection_reason(
         return "problem_size"
     if has_inline_tests(patch):
         return "inline_tests"
-    if count_supported_source_files(patch) < min_source_files:
+    if count_supported_source_files(patch, source_suffixes) < min_source_files:
         return "min_source_files"
-    if count_supported_source_files(test_patch) < min_test_files:
+    if count_supported_source_files(test_patch, source_suffixes) < min_test_files:
         return "min_test_files"
     if count_added_lines(patch) < min_added_lines:
         return "min_added_lines"
@@ -429,6 +449,7 @@ def main() -> None:
     )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     multi_issue_prs = find_multi_issue_prs(input_path)
+    source_suffixes = source_suffixes_for_language(args.language)
 
     kept = 0
     skipped = 0
@@ -459,6 +480,7 @@ def main() -> None:
                 args.min_source_files,
                 args.min_test_files,
                 args.min_added_lines,
+                source_suffixes,
             )
             if rejection_reason is not None:
                 skipped += 1
@@ -499,6 +521,7 @@ def main() -> None:
                     "min_test_files": args.min_test_files,
                     "min_added_lines": args.min_added_lines,
                     "supported_source_suffixes": sorted(SUPPORTED_SOURCE_SUFFIXES),
+                    "active_source_suffixes": sorted(source_suffixes),
                 },
                 "selected_repos": dict(
                     sorted(Counter(item.get("repo") for item in index_records).items())
