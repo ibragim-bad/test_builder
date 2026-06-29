@@ -48,6 +48,7 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".rs",
     ".go",
     ".lua",
+    ".scala",
 }
 INLINE_TEST_SUFFIXES = {
     ".py",
@@ -60,6 +61,7 @@ INLINE_TEST_SUFFIXES = {
     ".rs",
     ".go",
     ".lua",
+    ".scala",
 }
 INLINE_TEST_PATTERNS = {
     ".py": re.compile(r"\b(def\s+test_[A-Za-z0-9_]*|class\s+Test[A-Za-z0-9_]*|pytest\.|unittest\.)"),
@@ -77,6 +79,11 @@ INLINE_TEST_PATTERNS = {
         r"\b(describe|it|pending|insulate)\s*\("
         r"|\bfunction\s+test[_A-Za-z0-9]*\s*\("
         r"|\btest[_A-Za-z0-9]*\s*=\s*function\b"
+    ),
+    ".scala": re.compile(
+        r"\b(test|property|scenario|feature|describe|it)\s*\("
+        r"|\bclass\s+\w*(?:Spec|Suite|Test)\b"
+        r"|\b(?:should|must|can)\s+\""
     ),
 }
 
