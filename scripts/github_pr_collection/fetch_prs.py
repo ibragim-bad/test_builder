@@ -196,6 +196,17 @@ def parse_args() -> argparse.Namespace:
             "By default they are skipped before diff download."
         ),
     )
+    parser.add_argument(
+        "--skip-diff-http-status",
+        dest="skip_diff_http_statuses",
+        action="append",
+        type=int,
+        default=[],
+        help=(
+            "HTTP status to treat as an unavailable PR diff and skip. "
+            "HTTP 406 is always skipped. Can be passed multiple times."
+        ),
+    )
     return parser.parse_args()
 
 
@@ -364,6 +375,7 @@ def fetch_pr_patch(
     owner: str,
     name: str,
     number: int,
+    skip_http_statuses: Set[int],
 ) -> Optional[str]:
     url = REST_PULL_URL.format(owner=owner, name=name, number=number)
     try:
@@ -375,9 +387,9 @@ def fetch_pr_patch(
         )
     except requests.HTTPError as exc:
         status = exc.response.status_code if exc.response is not None else None
-        if status == 406:
+        if status in skip_http_statuses:
             print(
-                f"Skipping PR {owner}/{name}#{number}: diff unavailable (HTTP 406).",
+                f"Skipping PR {owner}/{name}#{number}: diff unavailable (HTTP {status}).",
                 file=sys.stderr,
             )
             return None
@@ -589,6 +601,7 @@ def collect_pr_rows(
     cache: ProgressCache,
     include_bots: bool,
     include_dependency_prs: bool,
+    skip_diff_http_statuses: Set[int],
 ) -> Tuple[List[Dict], Optional[RateLimitStatus]]:
     repo_slug = f"{owner}/{name}"
 
@@ -675,7 +688,14 @@ def collect_pr_rows(
             if not issues_to_process:
                 continue
 
-            patch_text = fetch_pr_patch(session, diff_headers, owner, name, pull_number)
+            patch_text = fetch_pr_patch(
+                session,
+                diff_headers,
+                owner,
+                name,
+                pull_number,
+                skip_diff_http_statuses,
+            )
             if patch_text is None:
                 continue
             modified_files = count_modified_files(patch_text)
@@ -734,6 +754,7 @@ def process_repository(
     cache: ProgressCache,
     include_bots: bool,
     include_dependency_prs: bool,
+    skip_diff_http_statuses: Set[int],
 ) -> Tuple[str, str, List[Dict], Optional[RateLimitStatus], Optional[Exception]]:
     session = requests.Session()
     try:
@@ -750,6 +771,7 @@ def process_repository(
             cache,
             include_bots,
             include_dependency_prs,
+            skip_diff_http_statuses,
         )
         return owner, name, rows, rate_status, None
     except requests.RequestException as exc:
@@ -813,6 +835,7 @@ def main() -> None:
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github.v3.diff",
     }
+    skip_diff_http_statuses = {406, *args.skip_diff_http_statuses}
 
     writer = JsonlWriter(progress_path)
     status_writer = JsonlWriter(repo_status_path)
@@ -842,6 +865,7 @@ def main() -> None:
                         progress_cache,
                         args.include_bots,
                         args.include_dependency_prs,
+                        skip_diff_http_statuses,
                     )
                 )
 
