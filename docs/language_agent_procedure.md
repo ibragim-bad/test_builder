@@ -1,0 +1,882 @@
+# Multi-Language SWE Rebench Agent Procedure
+
+This guide is for autonomous agents collecting SWE Rebench-style benchmark data for one language at a time.
+
+Each agent owns exactly one language run directory:
+
+```text
+runs/LANGUAGE_NAME/
+```
+
+Everything the agent produces for that language must live under that directory, except approved core workflow/script changes in `/root/test_builder` or `/papyrax`. Any such changes must be recorded in `runs/LANGUAGE_NAME/CHANGES.md` and committed on the working branch.
+
+## Required Agent Outputs
+
+Each language agent must finish with these outputs:
+
+```text
+runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.json
+runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.summary.json
+runs/LANGUAGE_NAME/COMMAND_LOG.md
+runs/LANGUAGE_NAME/CHANGES.md
+runs/LANGUAGE_NAME/HANDOFF.md
+runs/LANGUAGE_NAME/manifest.json
+```
+
+Intermediate artifacts must also remain under `runs/LANGUAGE_NAME/`, organized roughly as:
+
+```text
+runs/LANGUAGE_NAME/collection/
+runs/LANGUAGE_NAME/annotation/
+runs/LANGUAGE_NAME/base_image/
+runs/LANGUAGE_NAME/installer_descriptors/
+runs/LANGUAGE_NAME/installer_one_per_repo/
+runs/LANGUAGE_NAME/execution_validation/
+runs/LANGUAGE_NAME/instance_images/
+runs/LANGUAGE_NAME/swan_validation/
+runs/LANGUAGE_NAME/camera_ready/
+runs/LANGUAGE_NAME/final/
+```
+
+The final dataset JSON must be a list of public rows in the published SWE-rebench-V2 shape.
+
+## Official References
+
+Use these as the source of truth for workflow behavior and external limits:
+
+Local workflow docs:
+
+
+- `README.md`: main README of the repository.
+- `ANNOTATION_PIPELINE.md`: interface/meta annotation, response sidecars, validation, and retry policy.
+- `/papyrax/papyrax/agent/README.md`: Papyrax agent framework.
+- `/papyrax/swan/README.md`: SWAN validation framework.
+- `/papyrax/swebench_matterhorn/README.md`: Matterhorn/SWE-bench execution environment.
+
+Docs from earlier runs:
+- `README.selection.md`: toy example of repository discovery, license filtering, PR-linked issue collection, and selected-pool shape.
+- `README.python.md`: toy example of the flow for Python
+- `README.lua_plan.md` and `runs/lua/HANDOFF.md`: latest completed Lua production run and policy decisions.
+
+External official docs:
+
+- GitHub REST search documentation: search returns at most 1,000 results per search, has custom search rate limits, can set `incomplete_results`, and can require sharding. https://docs.github.com/en/rest/search/search
+- GitHub GraphQL rate/query limits: point limits, secondary limits, node limits, and retry behavior. https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api
+- GitHub GraphQL pagination: connection `first`/`last` arguments must be 1-100 and pages must be fetched until completion. https://docs.github.com/en/graphql/guides/using-pagination-in-the-graphql-api
+- Hugging Face Datasets loading: use `load_dataset()` for Hub datasets and JSON/parquet validation. https://huggingface.co/docs/datasets/loading
+- Published SWE-rebench-V2 schema reference: https://huggingface.co/datasets/nebius/SWE-rebench-V2
+- Docker image tagging and private registry references: https://docs.docker.com/reference/cli/docker/image/tag/
+
+## Repo Lock Protocol
+
+Parallel language agents may write to the same two repositories:
+
+```text
+/root/test_builder
+/papyrax
+```
+
+Agents must lock a repository before editing shared files in it. Agents do not need the repo-wide lock for language-local writes under their own `runs/LANGUAGE_NAME/` directory, but they must lock before changing shared scripts, prompts, configs, base Dockerfiles, docs, or `/papyrax` files.
+
+Use short locks. Do not hold a repo lock while waiting for long GitHub, installer, YT, image-build, or SWAN jobs. Start the job, write its language-local logs, and release any shared repo lock before waiting.
+
+### Lock Directory
+
+All agents use a shared lock root:
+
+```bash
+export REBENCH_LOCK_ROOT=/root/test_builder/.agent_locks
+mkdir -p "$REBENCH_LOCK_ROOT"
+```
+
+The repo lock names are:
+
+```text
+/root/test_builder -> test_builder.lock
+/papyrax          -> papyrax.lock
+```
+
+### Lock Functions
+
+Copy these functions into the shell before editing shared files:
+
+```bash
+lock_repo() {
+  repo_name="$1"      # test_builder or papyrax
+  purpose="$2"
+  lock_root="${REBENCH_LOCK_ROOT:-/root/test_builder/.agent_locks}"
+  lock_dir="$lock_root/${repo_name}.lock"
+  token="${LANGUAGE_NAME:-unknown}:$(hostname):$$:$(date -u +%Y%m%dT%H%M%SZ)"
+  mkdir -p "$lock_root"
+
+  while ! mkdir "$lock_dir" 2>/dev/null; do
+    echo "waiting for $repo_name lock: $lock_dir"
+    if [ -f "$lock_dir/owner.json" ]; then
+      cat "$lock_dir/owner.json"
+    fi
+    sleep 15
+  done
+
+  printf '%s\n' "$token" > "$lock_dir/token"
+  python3 - <<PY
+import json, os, socket, time
+payload = {
+    "repo": "$repo_name",
+    "language": os.environ.get("LANGUAGE_NAME"),
+    "purpose": "$purpose",
+    "pid": os.getpid(),
+    "shell_pid": $$,
+    "host": socket.gethostname(),
+    "cwd": os.getcwd(),
+    "started_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    "token": "$token",
+}
+with open("$lock_dir/owner.json", "w", encoding="utf-8") as f:
+    json.dump(payload, f, indent=2, sort_keys=True)
+    f.write("\n")
+PY
+  export "REBENCH_LOCK_${repo_name}_DIR=$lock_dir"
+  export "REBENCH_LOCK_${repo_name}_TOKEN=$token"
+}
+
+unlock_repo() {
+  repo_name="$1"      # test_builder or papyrax
+  lock_dir_var="REBENCH_LOCK_${repo_name}_DIR"
+  token_var="REBENCH_LOCK_${repo_name}_TOKEN"
+  lock_dir="${!lock_dir_var}"
+  token="${!token_var}"
+  if [ -z "$lock_dir" ] || [ ! -d "$lock_dir" ]; then
+    echo "no active $repo_name lock"
+    return 0
+  fi
+  if [ "$(cat "$lock_dir/token" 2>/dev/null)" != "$token" ]; then
+    echo "refusing to unlock $repo_name: token mismatch" >&2
+    return 2
+  fi
+  rm -f "$lock_dir/token" "$lock_dir/owner.json"
+  rmdir "$lock_dir"
+  unset "$lock_dir_var" "$token_var"
+}
+```
+
+### Lock Ordering
+
+If an operation must edit both repositories, always acquire locks in this order:
+
+```bash
+lock_repo test_builder "short reason"
+lock_repo papyrax "short reason"
+# edit files
+unlock_repo papyrax
+unlock_repo test_builder
+```
+
+This prevents deadlock between agents.
+
+### Stale Lock Recovery
+
+A lock is stale only if all of the following are true:
+
+- The owner process is not alive on the recorded host, or the recorded host is unreachable.
+- The lock has been unchanged for at least 6 hours, or the coordinator explicitly declares it stale.
+- The recovering agent records the stale-lock removal in `runs/LANGUAGE_NAME/CHANGES.md`.
+
+Never remove another agent's lock with `rm -rf` casually. Prefer:
+
+```bash
+cat /root/test_builder/.agent_locks/test_builder.lock/owner.json
+# after verifying stale
+rm -f /root/test_builder/.agent_locks/test_builder.lock/token \
+      /root/test_builder/.agent_locks/test_builder.lock/owner.json
+rmdir /root/test_builder/.agent_locks/test_builder.lock
+```
+
+## Logging Requirements
+
+Create logs before starting work:
+
+```bash
+export LANGUAGE_NAME=<lowercase_slug>
+export LANGUAGE_DISPLAY=<Human Name>
+export RUN=/root/test_builder/runs/${LANGUAGE_NAME}
+mkdir -p "$RUN"
+touch "$RUN/COMMAND_LOG.md" "$RUN/CHANGES.md"
+```
+
+`COMMAND_LOG.md` must record every process command that changes data or launches remote work. Include:
+
+- UTC timestamp.
+- Current working directory.
+- Command with secrets redacted.
+- Exit code.
+- Output artifact paths.
+- Operation IDs and YT/HF/registry URLs where applicable.
+
+`CHANGES.md` must record every file change outside `runs/LANGUAGE_NAME/`. Include:
+
+- File path.
+- Repository lock used.
+- Reason for change.
+- Tests/validation run after the change.
+- Whether the change is core workflow, language support, parser support, base-image support, or run-local helper.
+- Commit hash, or `no commit needed` if validation produced no repository change.
+
+Secrets must never be printed into logs. Use Python wrappers or environment variables and record the command shape with secret values redacted.
+
+## Commit Policy
+
+The working branch for both repositories is:
+
+```text
+vdobrovolskii/midrange
+```
+
+It should already be checked out. Before staging or committing, verify it:
+
+```bash
+git -C /root/test_builder branch --show-current
+git -C /papyrax branch --show-current
+```
+
+Any repository change made by an agent must be committed after validation. Hold the corresponding repo lock while staging and committing so other agents do not race on the git index.
+
+Rules:
+
+- Commit only files the agent created or intentionally changed. Do not use broad `git add -A` unless the repo status was audited and all staged files belong to the agent's work.
+- Preserve unrelated dirty changes from users or other agents.
+- Record the commit command and resulting commit hash in `COMMAND_LOG.md`.
+- Record the committed files and hash in `CHANGES.md`.
+- Do not push unless the coordinator explicitly asks for it.
+
+For `/root/test_builder`, use a normal commit:
+
+```bash
+lock_repo test_builder "commit LANGUAGE_NAME workflow outputs/changes"
+cd /root/test_builder
+git status --short
+git add <owned files>
+git commit -m "Add LANGUAGE_NAME rebench artifacts"
+git rev-parse HEAD
+unlock_repo test_builder
+```
+
+For `/papyrax`, commit with `--no-verify`; lint failures will be fixed after the collection phase:
+
+```bash
+lock_repo papyrax "commit LANGUAGE_NAME workflow support"
+cd /papyrax
+git status --short
+git add <owned files>
+git commit --no-verify -m "Support LANGUAGE_NAME rebench workflow"
+git rev-parse HEAD
+unlock_repo papyrax
+```
+
+## High-Level Policies
+
+- Use core workflow scripts for core workflow steps. Run-local helper scripts are acceptable for sanity checks, summaries, joins, and language/tranche-specific bookkeeping. If a core step requires ad-hoc logic, update the core script under lock, test it, log the change, and rerun through the core script.
+- Do not manually augment final buckets. Manual bucket augmentation is diagnostic-only. Final inclusion requires automatic non-empty `FAIL_TO_PASS` and empty `PASS_TO_FAIL` from execution validation.
+- Annotation/category filtering should happen before installer work so installer/validation compute is not spent on semantically rejected rows.
+- Use the maintained annotation policy from `ANNOTATION_PIPELINE.md`: response sidecars, resumability, interface validation, meta schema validation, retry errors/schema failures through the core script, and clean filtering by interface `ok` plus category `A` unless the coordinator chooses another rule.
+- Keep language runtimes and common test tooling in a versioned base image. Keep project-specific dependencies in `install_config.install`.
+- Do not ask the installer agent to install language runtimes if the runtime belongs in the base image.
+- Use one shared installer/validation base image per language unless there is a documented reason to split them. Avoid a separate target-base-image concept unless the core workflow explicitly requires it.
+- Never overwrite `latest` base image tags for benchmark work. Build and reference versioned tags.
+- Treat rows unfinished after 90 minutes in the installer agent as failed for that pass.
+- For YT execution validation, if progress stalls, poll no more than once every 5 minutes. The default cutoff is one hour from operation start. If an operation is aborted, assume completed stdout rows may not be committed; rerun a completed-only or no-timeout subset rather than relying on the aborted operation.
+- Preserve unrelated dirty worktree changes. Do not revert another agent's files or user changes.
+- Use lowercase Docker-compatible `instance_id`/image tags before validation/image build. If the source slug contains uppercase characters, normalize consistently before execution validation and propagate the normalized ID to the final artifact.
+- If the final camera-ready count is below the default target, collect another tranche with lower stars and no overlap. If it is above the target, keep all valid rows unless the coordinator asks for downselection.
+
+## Default Run Variables
+
+Agents may override these if the coordinator gives different values:
+
+```bash
+export LANGUAGE_NAME=<lowercase_slug>       # e.g. ruby, rust, java, php
+export LANGUAGE_DISPLAY=<GitHub language>   # e.g. Ruby, Rust, Java, PHP
+export START_DATE=2026-01-01
+export END_DATE=$(date -u +%F)
+export TARGET_FINAL_ROWS=30
+export RUN=/root/test_builder/runs/${LANGUAGE_NAME}
+```
+
+Recommended initial layout:
+
+```bash
+mkdir -p \
+  "$RUN/collection" \
+  "$RUN/annotation" \
+  "$RUN/base_image" \
+  "$RUN/installer_descriptors" \
+  "$RUN/installer_one_per_repo" \
+  "$RUN/execution_validation" \
+  "$RUN/instance_images" \
+  "$RUN/swan_validation" \
+  "$RUN/camera_ready" \
+  "$RUN/final"
+```
+
+## Phase 1: Collection Strategy
+
+Start with the default filters unless instructed otherwise:
+
+- GitHub language: `LANGUAGE_DISPLAY`.
+- Repository stars: `>=100` for the first tranche.
+- Recently active repos: script default `--days-back 30`.
+- PR date window: `START_DATE` through `END_DATE`, inclusive.
+- License policy: permissive-only, reject missing/unknown licenses unless explicitly allowed.
+- Reject archived/disabled repos.
+- Skip bot/dependency-update PRs through the core scripts.
+
+Commands:
+
+```bash
+python scripts/github_pr_collection/fetch_repos.py \
+  --language "$LANGUAGE_DISPLAY" \
+  --min-stars 100 \
+  --days-back 30 \
+  --output "$RUN/collection/${LANGUAGE_NAME}_repos_100_stars.txt"
+
+python scripts/github_pr_collection/filter_repos_by_license.py \
+  --repos-file "$RUN/collection/${LANGUAGE_NAME}_repos_100_stars.txt" \
+  --output "$RUN/collection/${LANGUAGE_NAME}_repos_100_stars_permissive.txt"
+
+python scripts/github_pr_collection/fetch_prs.py \
+  --repos-file "$RUN/collection/${LANGUAGE_NAME}_repos_100_stars_permissive.txt" \
+  --start-date "$START_DATE" \
+  --end-date "$END_DATE" \
+  --progress-jsonl "$RUN/collection/new_prs_${LANGUAGE_NAME}_permissive.jsonl" \
+  --done-repos-file "$RUN/collection/new_prs_${LANGUAGE_NAME}_permissive.repos_done" \
+  --repo-status-jsonl "$RUN/collection/new_prs_${LANGUAGE_NAME}_permissive.repo_status.jsonl" \
+  --fails-file "$RUN/collection/new_prs_${LANGUAGE_NAME}_permissive.fails.txt"
+```
+
+### GitHub Caps And Sharding
+
+GitHub REST search returns at most 1,000 results for each search. If repo search hits the cap, or if the API reports incomplete results, shard the collection. Preferred sharding order:
+
+1. Exact star bands: `90-100`, `80-90`, `70-80`, ... for follow-up tranches.
+2. Date bands if star bands are still too large.
+3. Additional language/ecosystem qualifiers only if they do not bias the benchmark incorrectly.
+
+For exact ranged searches, use a run-local helper under `$RUN/collection/` if the core script cannot express the exact range. Record this as a run-local helper in `CHANGES.md`; do not replace the core collection path unless exact ranges become a general requirement for all agents.
+
+### Avoiding Overlap
+
+For additional tranches, compute existing IDs and repos from prior selected/camera-ready artifacts:
+
+```text
+runs/LANGUAGE_NAME/**/lua_issue_pool_with_tests.jsonl equivalent
+runs/LANGUAGE_NAME/**/camera_ready*.json
+runs/LANGUAGE_NAME/final/*.json
+```
+
+Drop rows whose `instance_id` already exists. Prefer also avoiding exact duplicate repo/issue/base-commit triples.
+
+## Phase 2: Select Test-Bearing Rows
+
+Use the core selection script:
+
+```bash
+python scripts/github_pr_collection/filter_prs_output.py \
+  "$RUN/collection/new_prs_${LANGUAGE_NAME}_permissive.jsonl" \
+  --language "$LANGUAGE_DISPLAY" \
+  --output-file "$RUN/collection/${LANGUAGE_NAME}_issue_pool_with_tests.jsonl" \
+  --index-file "$RUN/collection/${LANGUAGE_NAME}_issue_pool_with_tests.index.json" \
+  --summary-file "$RUN/collection/${LANGUAGE_NAME}_issue_pool_with_tests.summary.json"
+```
+
+If the language extension or test-file detection is not supported, lock `/root/test_builder`, update `filter_prs_output.py`, add/adjust tests or a validation snippet, log the change in `CHANGES.md`, and rerun this core command.
+
+Validation requirements:
+
+- Non-empty `test_patch`.
+- At least one supported language source change.
+- At least one supported language test-file change.
+- Unique `instance_id`.
+- Required fields present: `instance_id`, `repo`, `problem_statement`, `patch`, `test_patch`, `language`, `source_language`, issue/PR metadata.
+
+## Phase 3: Annotation
+
+Annotation uses the maintained normal policy.
+
+```bash
+mkdir -p "$RUN/annotation" "$RUN/tree-sitter-cache"
+
+python3 scripts/extract_interface_candidates.py \
+  --input "$RUN/collection/${LANGUAGE_NAME}_issue_pool_with_tests.jsonl" \
+  --output "$RUN/annotation/interface_candidates.json" \
+  --tree-sitter-cache-dir "$RUN/tree-sitter-cache"
+
+OPENAI_API_KEY= NEBIUS_API_KEY="$TF_TOKEN" python3 scripts/generate_interfaces.py \
+  --input "$RUN/annotation/interface_candidates.json" \
+  --output "$RUN/annotation/with_generated_interfaces.jsonl" \
+  --responses-output "$RUN/annotation/interface_generation.responses.json" \
+  --validation "$RUN/annotation/interface_generation.validation.json" \
+  --summary "$RUN/annotation/interface_generation.summary.json" \
+  --model deepseek-ai/DeepSeek-V4-Pro \
+  --api-base https://api.studio.nebius.com/v1/ \
+  --max-workers 8 \
+  --request-timeout 180 \
+  --checkpoint-every 25 \
+  --max-retries 5 \
+  --retry-initial-sleep 8 \
+  --retry-max-sleep 90
+
+OPENAI_API_KEY= NEBIUS_API_KEY="$TF_TOKEN" python3 scripts/annotate_meta.py \
+  --input "$RUN/annotation/with_generated_interfaces.jsonl" \
+  --output "$RUN/annotation/${LANGUAGE_NAME}_issue_pool_with_tests.with_interfaces_and_meta.jsonl" \
+  --responses-output "$RUN/annotation/meta_annotation.responses.json" \
+  --comparison "$RUN/annotation/meta_annotation.comparison.jsonl" \
+  --summary "$RUN/annotation/meta_annotation.summary.json" \
+  --model deepseek-ai/DeepSeek-V4-Pro \
+  --api-base https://api.studio.nebius.com/v1/ \
+  --max-workers 16 \
+  --request-timeout 180 \
+  --checkpoint-every 25 \
+  --max-retries 5 \
+  --retry-initial-sleep 8 \
+  --retry-max-sleep 90
+```
+
+If meta output has schema issues, rerun with `--retry-errors`. If schema validation itself is insufficient, update the core annotation validation under lock; do not silently normalize model output ad hoc.
+
+Clean descriptor input normally means:
+
+```text
+interface_validation_status == "ok"
+meta_with_interface.code == "A"
+language == LANGUAGE_DISPLAY
+```
+
+## Phase 4: Base Image
+
+Before installer work, confirm a compatible versioned base image exists for the language.
+
+Checklist:
+
+- Contains the language runtime(s) needed by typical repos.
+- Contains common package manager/test tooling for the language.
+- Contains Python/Node/build tools if the ecosystem commonly needs them.
+- Can run the installer agent itself.
+- Is tagged with a versioned tag, not only `latest`.
+- Is reachable from the MAN registry used by YT image builds.
+
+Registry credentials must not be printed:
+
+```bash
+MAN_REGISTRY_TOKEN="$(kubectl get secret man-registry-sa-static-key -o template='{{ .data.password | base64decode }}')"
+```
+
+If the base image does not exist or is insufficient:
+
+1. Lock `/root/test_builder` before editing `base_dockerfiles/` or run-local base specs.
+2. Build/push a versioned tag, for example `LANGUAGE_NAME_base:vYYYY-MM-DD-rebench`.
+3. Inspect the pushed image and record runtime/tool versions under `$RUN/base_image/`.
+4. Update `/papyrax` language mapping only under the `/papyrax` lock.
+5. Log all file changes in `CHANGES.md`.
+
+Do not overwrite `latest` for benchmark runs.
+
+## Phase 5: Descriptor Conversion
+
+Use `/papyrax/tools/agent/convert_rebench_tasks_to_ci.py` as the canonical descriptor path.
+
+```bash
+cd /papyrax
+python tools/agent/convert_rebench_tasks_to_ci.py \
+  --input-path "$RUN/annotation/${LANGUAGE_NAME}_issue_pool_with_tests.with_interfaces_and_meta.jsonl" \
+  --output-path "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_ci.json" \
+  --instances-output "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_instances.json" \
+  --summary-output "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_descriptors.summary.json" \
+  --language "$LANGUAGE_DISPLAY" \
+  --filter-language "$LANGUAGE_DISPLAY" \
+  --require-interface-status ok \
+  --require-code A \
+  --base-image <versioned_language_base_image> \
+  --limit 0
+```
+
+If the converter lacks the language profile, lock `/papyrax`, add language support, run syntax/lint checks, log the change, and rerun conversion. Descriptor prompts must not leak assumptions from another language, such as Python/pytest wording in non-Python descriptors.
+
+## Phase 6: Installer Agent
+
+Run the installer on one representative row per repository to collect repo-level install configs faster.
+
+```bash
+python3 scripts/select_one_descriptor_per_repo.py \
+  --descriptors-input "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_ci.json" \
+  --instances-input "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_instances.json" \
+  --descriptors-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_ci.json" \
+  --instances-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_instances.json" \
+  --mapping-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_mapping.json" \
+  --summary-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_summary.json"
+```
+
+```bash
+cd /papyrax
+env NEBIUS_STUDIO_KEY="$TF_TOKEN" \
+  MAN_REGISTRY_USERNAME=iam \
+  MAN_REGISTRY_TOKEN="$(kubectl get secret man-registry-sa-static-key -o template='{{ .data.password | base64decode }}')" \
+  python tools/agent/run.py \
+    -c configs/agent/swelike_proxy_installer.yaml \
+    --custom-issue-path "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_ci.json" \
+    -o vars.lang=${LANGUAGE_NAME}_rebench_one_per_repo \
+    -o vars.runner.trajectories_path="$RUN/installer_one_per_repo/trajectories"
+```
+
+Installer policies:
+
+- Unfinished after 90 minutes means failed for the current pass.
+- Extract only clean `submit` trajectories.
+- Deduplicate retries by instance, preferring the highest clean retry.
+- Missing repo-level config means rows from that repo are skipped unless rerun/repaired.
+
+Extraction:
+
+```bash
+cd /papyrax
+python tools/agent/extract_install_config.py \
+  --instances-json "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_instances.json" \
+  --trajectories-path "$RUN/installer_one_per_repo/trajectories" \
+  --require-exit-reason submit \
+  --dedupe-by-instance \
+  --summary-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_generated.summary.json" \
+  --output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_generated.json"
+```
+
+## Phase 7: Normalize And Fan Out Install Configs
+
+Review generated install configs before validation.
+
+Check for:
+
+- Runtime installation that belongs in the base image.
+- `curl | bash` or package-manager global installs that are avoidable.
+- Coverage-only dependencies that alter test behavior.
+- Shell-specific syntax needing `bash -lc`.
+- Absolute paths that will not exist in Matterhorn/SWAN.
+- Hidden auth/network dependencies.
+- Broad test suites that take too long or include unrelated integration tests.
+
+Normalize with a language-specific run-local helper when needed, or generalize an existing helper if the rule is reusable. Log all changes and dropped rows.
+
+Fan out repo-level configs to all rows:
+
+```bash
+python3 scripts/fan_out_lua_repo_install_configs.py \
+  --instances-input "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_instances.json" \
+  --repo-configs-input "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_generated.normalized.json" \
+  --mapping-input "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_mapping.json" \
+  --output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_full_from_repo_configs.normalized.json" \
+  --summary-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_full_from_repo_configs.normalized.summary.json"
+```
+
+The existing script name is Lua-specific but the behavior is repo-config fan-out. If another language needs a renamed/generalized script, update it under lock and log the change.
+
+## Phase 8: Parser Audit
+
+Before broad validation, verify that Matterhorn and SWAN parser names line up for the language.
+
+- Matterhorn parser metadata is used during execution validation.
+- SWAN parser name is used in final image validation tasks.
+- If names differ, map the Matterhorn parser to the SWAN parser when creating SWAN tasks, or add a SWAN alias under lock.
+- If the parser misses a systematic log format, add parser fixtures/tests and update the parser under lock. Do not manually add bucket entries to final rows.
+
+## Phase 9: Execution Validation
+
+Render Dockerfiles first:
+
+```bash
+cd /papyrax
+PYTHONPATH=/papyrax python tools/data_processing/build_images.py \
+  -c configs/image_building/swerebench_ev.yaml \
+  -o vars.lang=${LANGUAGE_NAME}_rebench_full \
+  -o vars.tasks="$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_full_from_repo_configs.normalized.json" \
+  render-dockerfiles \
+  -o "$RUN/execution_validation/rendered_full"
+```
+
+Inspect representative Dockerfiles. Confirm:
+
+- Correct versioned base image.
+- Correct repo checkout and base commit.
+- Correct parser metadata.
+- Docker stage/tag names are lowercase-compatible.
+
+If any instance IDs have uppercase characters, create a lowercased validation input and propagate those IDs consistently through image build and final export.
+
+Run validation with a secret-safe wrapper that sets:
+
+```text
+NEWBIUS_REGISTRY_TOKEN
+TURING_REGISTRY_TOKEN
+PYTHONPATH=/papyrax
+```
+
+Command shape:
+
+```bash
+cd /papyrax
+python tools/data_processing/build_images.py \
+  -c configs/image_building/swerebench_ev.yaml \
+  -o vars.lang=${LANGUAGE_NAME}_rebench_full \
+  -o vars.tasks="$RUN/execution_validation/<validation_input>.json" \
+  run
+```
+
+After completion, download committed `stdout` and `stderr` YT tables. Summarize buckets from top-level validator fields:
+
+```text
+FAIL_TO_PASS
+FAIL_TO_FAIL
+PASS_TO_PASS
+PASS_TO_FAIL
+```
+
+Candidate rule:
+
+```text
+len(FAIL_TO_PASS) > 0
+len(PASS_TO_FAIL) == 0
+```
+
+Rows with non-empty `PASS_TO_FAIL` are rejected. Rows with empty `FAIL_TO_PASS` are rejected. Rows without committed bucket fields are failed for this pass.
+
+## Phase 10: Build Candidate Instance Images
+
+Assign deterministic image names before build. Use a versioned tag:
+
+```text
+cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/<instance_id>:vYYYY-MM-DD-LANGUAGE_NAME-rebench
+```
+
+Create candidate JSON:
+
+```text
+runs/LANGUAGE_NAME/instance_images/LANGUAGE_NAME_rebench_candidates_for_image_build.json
+```
+
+Render build Dockerfiles:
+
+```bash
+cd /papyrax
+PYTHONPATH=/papyrax python tools/data_processing/build_images.py \
+  -c configs/image_building/swerebench_v2.yaml \
+  -c "$RUN/instance_images/${LANGUAGE_NAME}_image_build_override.yaml" \
+  render-dockerfiles \
+  -o "$RUN/instance_images/rendered_candidates"
+```
+
+Run image build through YT with `MAN_REGISTRY_TOKEN` loaded from Kubernetes without printing it:
+
+```bash
+cd /papyrax
+python tools/data_processing/build_images.py \
+  -c configs/image_building/swerebench_v2.yaml \
+  -c "$RUN/instance_images/${LANGUAGE_NAME}_image_build_override.yaml" \
+  run
+```
+
+After build, inspect every expected image tag with `skopeo inspect --raw docker://...`. The registry check is the source of truth that images exist.
+
+## Phase 11: SWAN Validation
+
+Create SWAN task rows from candidates:
+
+- Copy `image_name` to `man_image_name`.
+- Set `install_config.log_parser` to the SWAN parser name.
+- Keep `FAIL_TO_PASS` and `PASS_TO_PASS` as expected passing tests.
+- Ensure `PASS_TO_FAIL` is empty before creating tasks.
+
+Run a one-row smoke if the language/parser/image path is new. Then run full validation:
+
+```bash
+cd /papyrax
+MAN_REGISTRY_TOKEN="$(kubectl get secret man-registry-sa-static-key -o template='{{ .data.password | base64decode }}')" \
+python -m swan.cli run \
+  -p <swan_pipeline_yaml> \
+  -f "$RUN/swan_validation/${LANGUAGE_NAME}_swan_tasks.json" \
+  //home/llm/tmp/ibragim-bad/swan_reb_leaderbaord/${LANGUAGE_NAME}_image_validation_<date>_0
+```
+
+If string encoding or harmless parser-name normalization causes false misses, use a normalized comparison config based on SWAN's existing comparator rather than changing source buckets. If tests are genuinely missing, keep the row skipped.
+
+Summarize statuses:
+
+```text
+resolved
+missing_expected_passes
+parser_or_name_mismatch
+parser_no_passes
+swan_job_error
+```
+
+Only `resolved` rows can enter the camera-ready artifact.
+
+## Phase 12: Camera-Ready Export
+
+Final public keys:
+
+```text
+base_commit
+created_at
+image_name
+instance_id
+interface
+language
+license
+patch
+pr_description
+problem_statement
+repo
+test_patch
+FAIL_TO_PASS
+PASS_TO_PASS
+install_config
+meta
+```
+
+Attach SPDX license from the permissive-license progress files. Fail export if a final row lacks a license.
+
+Remove private/internal fields:
+
+```text
+FAIL_TO_FAIL
+PASS_TO_FAIL
+_validation_label
+raw logs
+responses
+private parser diagnostics
+```
+
+Export paths:
+
+```text
+runs/LANGUAGE_NAME/camera_ready/LANGUAGE_NAME_rebench_camera_ready.json
+runs/LANGUAGE_NAME/camera_ready/LANGUAGE_NAME_rebench_camera_ready_skipped.json
+runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.json
+runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.summary.json
+```
+
+Schema validation:
+
+```bash
+python3 - <<'PY'
+import json
+from pathlib import Path
+from datasets import load_dataset, Dataset
+artifact = Path('runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.json')
+rows = json.loads(artifact.read_text())
+ref = load_dataset('nebius/SWE-rebench-V2', split='train')
+ref_keys = set(ref.features.keys())
+row_keys = set(rows[0].keys())
+print('rows', len(rows))
+print('top_keys_match_ref', row_keys == ref_keys)
+print('missing_keys', sorted(ref_keys - row_keys))
+print('extra_keys', sorted(row_keys - ref_keys))
+print('empty_FAIL_TO_PASS', [r['instance_id'] for r in rows if not r['FAIL_TO_PASS']])
+print('has_public_PASS_TO_FAIL', sum('PASS_TO_FAIL' in r for r in rows))
+Dataset.from_list(rows).cast(ref.features)
+print('cast_to_ref_features', 'ok')
+PY
+```
+
+## Phase 13: If Final Count Is Too Low
+
+Default target is at least 30 camera-ready rows.
+
+If final count is below target:
+
+1. Estimate additional selected repo-issue rows needed from observed yield.
+2. Collect another tranche without overlap.
+3. If the first tranche used `100+` stars, try `90-100`, then `80-90`, then `70-80`, etc.
+4. Continue the same pipeline through camera-ready export.
+5. Join existing and new camera-ready batches.
+6. Validate the joined artifact for duplicates and schema compatibility.
+
+The extra tranche can use run-local helpers for unpredictable bookkeeping, but core workflow steps should still use core scripts or documented core-script updates.
+
+## Phase 14: Handoff
+
+Create:
+
+```text
+runs/LANGUAGE_NAME/HANDOFF.md
+runs/LANGUAGE_NAME/manifest.json
+```
+
+Handoff must include:
+
+- Final artifact path and row count.
+- Summary of repos/licenses/language.
+- Bucket totals.
+- Base image tag and digest if known.
+- Parser names and SWAN comparison rule.
+- Major artifact paths by phase.
+- Skipped/failure reasons.
+- Core script changes.
+- Run-local helper scripts.
+- Dirty worktree caveats.
+- Remote operation IDs and registry tag verification.
+- Known unresolved caveats.
+
+`manifest.json` should include at least:
+
+```json
+{
+  "language_name": "LANGUAGE_NAME",
+  "language_display": "LANGUAGE_DISPLAY",
+  "final_artifact": "runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.json",
+  "final_rows": 0,
+  "target_final_rows": 30,
+  "command_log": "runs/LANGUAGE_NAME/COMMAND_LOG.md",
+  "changes_log": "runs/LANGUAGE_NAME/CHANGES.md",
+  "handoff": "runs/LANGUAGE_NAME/HANDOFF.md",
+  "base_image": null,
+  "image_tag": null,
+  "created_at_utc": null
+}
+```
+
+## Common Failure Modes And Recovery
+
+| Failure | Detection | Recovery |
+| --- | --- | --- |
+| GitHub search cap or incomplete results | `total_count` near cap, 1000 returned, `incomplete_results=true` | Shard by exact stars/date; log shards; avoid overlap. |
+| GitHub rate/secondary limit | 403/200 with rate message, reset headers | Back off until reset or exponential retry; reduce concurrency. |
+| Unknown/missing license | license filter rejection | Reject by default; do not manually allow unless coordinator says so. |
+| Language extension unsupported | selected rows zero despite raw data | Update `filter_prs_output.py` under lock; rerun core filter. |
+| Annotation schema invalid | meta summary schema issue count | Rerun `annotate_meta.py --retry-errors`; if validator insufficient, update core validator. |
+| Base image lacks runtime/tooling | installer/validation cannot run tests | Build versioned language base; do not push over `latest`. |
+| Installer tries to install runtime | install config includes runtime/package-manager setup that belongs in base | Normalize/drop row; if common need, rebuild base image. |
+| Base commit not checkout-able | git checkout/reset fails | Mark repo rows failed; skip unless a systematic mirror/source issue is found. |
+| Installer unfinished | still running after 90 min | Treat as failed for this pass; extract only clean submits. |
+| Docker invalid reference format | uppercase stage/tag/image names | Lowercase `instance_id` before validation/image build and propagate consistently. |
+| YT validation slow tail | completed count stalls | Poll at most every 5 min; cutoff at one hour by default. If aborted, rerun subset because stdout may not commit. |
+| Empty `FAIL_TO_PASS` | validation summary | Reject row before image build. |
+| Non-empty `PASS_TO_FAIL` | validation summary | Reject row before image build. |
+| Parser mismatch in SWAN | expected passes missing but logs show equivalent names | Use normalized comparator or parser fix with fixture; do not edit buckets manually. |
+| Image missing after build | registry inspection fails | Rerun failed image build subset; do not publish row until image exists. |
+| SWAN job error | SWAN summary | Fix image/config/parser if systematic; otherwise skip row. |
+| Accidental duplicate remote operation | duplicate operation ID/log | Abort duplicate if safe; document in `COMMAND_LOG.md` and `CHANGES.md`. |
+| Repo lock stuck | lock dir exists too long | Follow stale-lock policy; document removal. |
+
+## Minimum Final Checklist
+
+Before declaring the language run complete:
+
+- [ ] `runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.json` exists.
+- [ ] JSON validates with `python -m json.tool`.
+- [ ] Row count is at least target or undershoot is documented.
+- [ ] All rows have non-empty `FAIL_TO_PASS`.
+- [ ] No final row exposes `PASS_TO_FAIL` or `FAIL_TO_FAIL`.
+- [ ] All final image names exist in the registry check artifact.
+- [ ] All final rows are SWAN-resolved under the chosen comparison rule.
+- [ ] Final artifact matches and casts to `nebius/SWE-rebench-V2` features.
+- [ ] `COMMAND_LOG.md` is complete.
+- [ ] `CHANGES.md` records all shared file changes.
+- [ ] All repository changes made by the agent are committed on `vdobrovolskii/midrange`; `/papyrax` commits used `--no-verify`.
+- [ ] `HANDOFF.md` and `manifest.json` exist.
+- [ ] No repo locks remain held by the agent.
