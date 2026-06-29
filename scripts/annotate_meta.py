@@ -182,7 +182,9 @@ def main() -> int:
     }
     write_json_atomic(summary_path, summary)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 0 if summary["missing_meta_count"] == 0 else 1
+    if summary["missing_meta_count"] or summary.get("meta_schema_issue_count", 0):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

@@ -14,6 +14,21 @@ from jinja2 import Environment, StrictUndefined, meta
 EMPTY_INTERFACE = "No new interfaces are introduced."
 ALLOWED_META_CODES = {"A", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11"}
 ALLOWED_DIFFICULTIES = {"easy", "medium", "hard"}
+ALLOWED_PR_CATEGORIES = {
+    "critical_bug",
+    "major_bug",
+    "minor_bug",
+    "regression_bug",
+    "edge_case_bug",
+    "performance_bug",
+    "security_bug",
+    "integration_feat",
+    "core_feat",
+    "ui_ux_feat",
+    "dev_ops_enh",
+    "documentation_enh",
+}
+META_ISSUE_KEYS = {f"B{idx}" for idx in range(1, 12)}
 NAME_RE = re.compile(r"^\s*Name:\s*`?([^`\n]+?)`?\s*$", flags=re.MULTILINE)
 
 
@@ -241,12 +256,49 @@ def should_retry_meta_response(response: dict[str, Any] | None, retry_errors: bo
         return False
     if response.get("error") or response.get("json_error"):
         return True
-    parsed = response.get("json")
-    return (
-        not isinstance(parsed, dict)
-        or parsed.get("code") not in ALLOWED_META_CODES
-        or parsed.get("difficulty") not in ALLOWED_DIFFICULTIES
-    )
+    return bool(validate_meta_payload(response.get("json")))
+
+
+def validate_meta_payload(payload: Any) -> list[str]:
+    issues = []
+    if not isinstance(payload, dict):
+        return ["not_object"]
+
+    if payload.get("code") not in ALLOWED_META_CODES:
+        issues.append("bad_code")
+
+    if payload.get("difficulty") not in ALLOWED_DIFFICULTIES:
+        issues.append("bad_difficulty")
+
+    categories = payload.get("pr_categories")
+    if not isinstance(categories, list) or not categories:
+        issues.append("bad_categories_shape")
+    else:
+        invalid_categories = [
+            category for category in categories if category not in ALLOWED_PR_CATEGORIES
+        ]
+        if invalid_categories:
+            issues.append("bad_category_value")
+
+    detected = payload.get("detected_issues")
+    if not isinstance(detected, dict):
+        issues.append("missing_detected_issues")
+    else:
+        missing_keys = META_ISSUE_KEYS - set(detected)
+        extra_keys = set(detected) - META_ISSUE_KEYS
+        nonbool_keys = {
+            key
+            for key, value in detected.items()
+            if key in META_ISSUE_KEYS and not isinstance(value, bool)
+        }
+        if missing_keys:
+            issues.append("detected_issues_missing_keys")
+        if extra_keys:
+            issues.append("detected_issues_extra_keys")
+        if nonbool_keys:
+            issues.append("detected_issues_nonbool")
+
+    return issues
 
 
 def response_text(response: dict[str, Any] | None) -> str:
@@ -463,6 +515,8 @@ def materialize_meta(
     language_counts = Counter()
     changed_by_language = Counter()
     interface_status_counts = Counter()
+    meta_schema_issue_counts = Counter()
+    meta_schema_issue_ids = []
     missing_meta_ids = []
 
     for record in base_records:
@@ -473,6 +527,12 @@ def materialize_meta(
         if not isinstance(parsed, dict):
             missing_meta_ids.append(rid)
             continue
+
+        schema_issues = validate_meta_payload(parsed)
+        if schema_issues:
+            meta_schema_issue_ids.append(rid)
+            for issue in schema_issues:
+                meta_schema_issue_counts[issue] += 1
 
         old = old_meta_code(record)
         new = str(parsed.get("code")) if parsed.get("code") is not None else None
@@ -520,6 +580,9 @@ def materialize_meta(
         "record_count": counts["record_count"],
         "missing_meta_count": len(missing_meta_ids),
         "missing_meta_ids": missing_meta_ids[:100],
+        "meta_schema_issue_count": len(meta_schema_issue_ids),
+        "meta_schema_issue_ids": meta_schema_issue_ids[:100],
+        "meta_schema_issue_counts": dict(sorted(meta_schema_issue_counts.items())),
         "changed_code_records": counts["changed_code_records"],
         "old_code_counts": dict(sorted(old_counts.items())),
         "new_code_counts": dict(sorted(new_counts.items())),
