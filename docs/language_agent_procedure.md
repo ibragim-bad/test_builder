@@ -283,7 +283,7 @@ unlock_repo papyrax
 - Use one shared installer/validation base image per language unless there is a documented reason to split them. Avoid a separate target-base-image concept unless the core workflow explicitly requires it.
 - Never overwrite `latest` base image tags for benchmark work. Build and reference versioned tags.
 - Treat rows unfinished after 90 minutes in the installer agent as failed for that pass.
-- For YT execution validation, if progress stalls, poll no more than once every 5 minutes. The default cutoff is one hour from operation start. If an operation is aborted, assume completed stdout rows may not be committed; rerun a completed-only or no-timeout subset rather than relying on the aborted operation.
+- For YT execution validation, run large queued batches and tune live parallelism separately. If progress stalls with a small slow tail, use `yt.complete_operation(OP_ID)` rather than `yt.abort_operation(OP_ID)`. `complete_operation` aborts pending/running jobs but preserves committed output from finished jobs; `abort_operation` can leave the destination `stdout` table empty.
 - Preserve unrelated dirty worktree changes. Do not revert another agent's files or user changes.
 - Use lowercase Docker-compatible `instance_id`/image tags before validation/image build. If the source slug contains uppercase characters, normalize consistently before execution validation and propagate the normalized ID to the final artifact.
 - If the final camera-ready count is below the default target, collect another tranche with lower stars and no overlap. If it is above the target, keep all valid rows unless the coordinator asks for downselection.
@@ -532,6 +532,7 @@ Installer policies:
 - Extract only clean `submit` trajectories.
 - Deduplicate retries by instance, preferring the highest clean retry.
 - Missing repo-level config means rows from that repo are skipped unless rerun/repaired.
+- Treat LLM-backed installer quota/rate errors separately from YT validation capacity. Nebius/OpenAI-compatible APIs may surface request-per-minute or token-per-minute throttling as a misleading `tokens quota` message. If some installer trajectories contain real model completions before 429s, assume a rate/concurrency limit first: lower installer concurrency, add backoff, and preserve clean `submit` trajectories. Do not carry that low concurrency cap over to YT-only EV/image/SWAN jobs.
 
 Extraction:
 
@@ -625,6 +626,22 @@ python tools/data_processing/build_images.py \
   -o vars.tasks="$RUN/execution_validation/<validation_input>.json" \
   run
 ```
+
+Recommended batching policy:
+
+- Prefer large queued EV batches over tiny chunks. Keep enough queued rows to amortize slow repositories.
+- Set YT `resource_limits.user_slots` according to cluster capacity; this is independent of LLM installer concurrency.
+- Poll progress at a low rate, for example every 5 minutes for large operations.
+- When the pending queue has drained or throughput collapses to a slow tail, preserve completed rows:
+
+```bash
+python3 - <<'PY'
+import yt.wrapper as yt
+yt.complete_operation("OP_ID")
+PY
+```
+
+Do not use `yt.abort_operation()` as the normal slow-tail recovery path. Aborted map operations may retain `stderr` logs but lose the structured `stdout` rows required for bucket classification.
 
 After completion, download committed `stdout` and `stderr` YT tables. Summarize buckets from top-level validator fields:
 
@@ -760,7 +777,7 @@ runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.json
 runs/LANGUAGE_NAME/final/LANGUAGE_NAME_rebench_camera_ready.summary.json
 ```
 
-Schema validation:
+Final export validation:
 
 ```bash
 python3 - <<'PY'
@@ -778,10 +795,17 @@ print('missing_keys', sorted(ref_keys - row_keys))
 print('extra_keys', sorted(row_keys - ref_keys))
 print('empty_FAIL_TO_PASS', [r['instance_id'] for r in rows if not r['FAIL_TO_PASS']])
 print('has_public_PASS_TO_FAIL', sum('PASS_TO_FAIL' in r for r in rows))
+assert rows, 'final artifact has no rows'
+assert row_keys == ref_keys, 'final keys do not match reference schema'
+assert not [r['instance_id'] for r in rows if not r['FAIL_TO_PASS']]
+assert not any('PASS_TO_FAIL' in r for r in rows)
+assert not any('FAIL_TO_FAIL' in r for r in rows)
 Dataset.from_list(rows).cast(ref.features)
 print('cast_to_ref_features', 'ok')
 PY
 ```
+
+This validation is mandatory before declaring the language run complete. It checks the exported final artifact, not an intermediate joined file. If the run produced more valid rows than the target, keep all valid rows in a camera-ready joined artifact and explicitly mark rows omitted from the final target-capped artifact as `target_cap_overflow` in the skipped report.
 
 ## Phase 13: If Final Count Is Too Low
 
@@ -853,8 +877,9 @@ Handoff must include:
 | Installer tries to install runtime | install config includes runtime/package-manager setup that belongs in base | Normalize/drop row; if common need, rebuild base image. |
 | Base commit not checkout-able | git checkout/reset fails | Mark repo rows failed; skip unless a systematic mirror/source issue is found. |
 | Installer unfinished | still running after 90 min | Treat as failed for this pass; extract only clean submits. |
+| Installer LLM quota/rate error | 429 or misleading `tokens quota` text, especially with some real completions present | Treat as API rate/concurrency pressure first; lower installer concurrency/back off; do not apply this cap to YT-only EV/image/SWAN work. |
 | Docker invalid reference format | uppercase stage/tag/image names | Lowercase `instance_id` before validation/image build and propagate consistently. |
-| YT validation slow tail | completed count stalls | Poll at most every 5 min; cutoff at one hour by default. If aborted, rerun subset because stdout may not commit. |
+| YT validation slow tail | completed count stalls | Use large queued batches and call `yt.complete_operation(OP_ID)` when the tail dominates; download committed stdout and rerun only missing IDs. Avoid `abort_operation` for normal recovery because it may discard structured stdout. |
 | Empty `FAIL_TO_PASS` | validation summary | Reject row before image build. |
 | Non-empty `PASS_TO_FAIL` | validation summary | Reject row before image build. |
 | Parser mismatch in SWAN | expected passes missing but logs show equivalent names | Use normalized comparator or parser fix with fixture; do not edit buckets manually. |
