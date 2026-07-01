@@ -50,6 +50,7 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".rs",
     ".go",
     ".lua",
+    ".r",
     ".scala",
 }
 LANGUAGE_SOURCE_SUFFIXES = {
@@ -58,6 +59,7 @@ LANGUAGE_SOURCE_SUFFIXES = {
     "kotlin": {".kt", ".kts"},
     "lua": {".lua"},
     "python": {".py", ".pyi"},
+    "r": {".r"},
     "rust": {".rs"},
     "scala": {".scala"},
     "typescript": {".ts", ".tsx", ".mts", ".cts"},
@@ -75,6 +77,7 @@ INLINE_TEST_SUFFIXES = {
     ".rs",
     ".go",
     ".lua",
+    ".r",
     ".scala",
 }
 INLINE_TEST_PATTERNS = {
@@ -105,6 +108,10 @@ INLINE_TEST_PATTERNS = {
         r"\b(describe|it|pending|insulate)\s*\("
         r"|\bfunction\s+test[_A-Za-z0-9]*\s*\("
         r"|\btest[_A-Za-z0-9]*\s*=\s*function\b"
+    ),
+    ".r": re.compile(
+        r"\b(test_that|describe|it)\s*\("
+        r"|\bexpect_[A-Za-z0-9_.]*\s*\("
     ),
     ".scala": re.compile(
         r"\b(test|property|scenario|feature|describe|it)\s*\("
