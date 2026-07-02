@@ -1,8 +1,7 @@
 # Swift build container (Linux/amd64)
 # Stable Swift toolchain on Debian/Ubuntu + common native deps
 
-FROM --platform=linux/amd64 swift:5.10-jammy
-# If you want Swift 6, switch to: swift:6.0-jammy
+FROM --platform=linux/amd64 docker.io/library/swift:6.2-jammy
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC
@@ -20,8 +19,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     cmake \
     ninja-build \
     clang \
+    python3 \
+    python3-pip \
+    python3-venv \
     libssl-dev \
     libsqlite3-dev \
+    libjemalloc-dev \
     zlib1g-dev \
     libicu-dev \
     libxml2-dev \
