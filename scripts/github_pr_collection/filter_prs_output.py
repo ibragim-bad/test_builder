@@ -52,6 +52,7 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".lua",
     ".r",
     ".scala",
+    ".swift",
 }
 LANGUAGE_SOURCE_SUFFIXES = {
     "go": {".go"},
@@ -62,6 +63,7 @@ LANGUAGE_SOURCE_SUFFIXES = {
     "r": {".r"},
     "rust": {".rs"},
     "scala": {".scala"},
+    "swift": {".swift"},
     "typescript": {".ts", ".tsx", ".mts", ".cts"},
 }
 INLINE_TEST_SUFFIXES = {
@@ -79,6 +81,7 @@ INLINE_TEST_SUFFIXES = {
     ".lua",
     ".r",
     ".scala",
+    ".swift",
 }
 INLINE_TEST_PATTERNS = {
     ".py": re.compile(r"\b(def\s+test_[A-Za-z0-9_]*|class\s+Test[A-Za-z0-9_]*|pytest\.|unittest\.)"),
@@ -117,6 +120,12 @@ INLINE_TEST_PATTERNS = {
         r"\b(test|property|scenario|feature|describe|it)\s*\("
         r"|\bclass\s+\w*(?:Spec|Suite|Test)\b"
         r"|\b(?:should|must|can)\s+\""
+    ),
+    ".swift": re.compile(
+        r"\bimport\s+XCTest\b"
+        r"|\bclass\s+\w*(?:Tests|TestCase)\b"
+        r"|\bfunc\s+test[A-Za-z0-9_]*\s*\("
+        r"|\bXCT(?:Assert|Fail|Expect)\w*\s*\("
     ),
 }
 
