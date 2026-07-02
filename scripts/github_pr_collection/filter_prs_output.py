@@ -55,11 +55,13 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".swift",
     ".ex",
     ".exs",
+    ".jl",
 }
 LANGUAGE_SOURCE_SUFFIXES = {
     "elixir": {".ex", ".exs"},
     "go": {".go"},
     "java": {".java"},
+    "julia": {".jl"},
     "kotlin": {".kt", ".kts"},
     "lua": {".lua"},
     "python": {".py", ".pyi"},
@@ -87,6 +89,7 @@ INLINE_TEST_SUFFIXES = {
     ".swift",
     ".ex",
     ".exs",
+    ".jl",
 }
 INLINE_TEST_PATTERNS = {
     ".py": re.compile(r"\b(def\s+test_[A-Za-z0-9_]*|class\s+Test[A-Za-z0-9_]*|pytest\.|unittest\.)"),
@@ -141,6 +144,11 @@ INLINE_TEST_PATTERNS = {
         r"\buse\s+ExUnit\.Case\b"
         r"|\bExUnit\.start\s*\("
         r"|\b(?:describe|test)\s+\""
+    ),
+    ".jl": re.compile(
+        r"@test(?:set|item|_throws|_broken|_skip|_logs|_nowarn|_deprecated|_warn)?\b"
+        r"|\busing\s+Test\b"
+        r"|\bTest\.(?:@test|@testset)\b"
     ),
 }
 
