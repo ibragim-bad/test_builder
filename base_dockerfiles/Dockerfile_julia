@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 julia:1.10-bookworm
+FROM --platform=linux/amd64 docker.io/library/julia:1.10-bookworm AS julia_base
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC
@@ -16,6 +16,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gfortran \
     cmake \
     gnupg \
+    python3 \
+    python3-pip \
+    python-is-python3 \
     libssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
@@ -30,6 +33,5 @@ RUN adduser --disabled-password --gecos 'dog' nonroot
 # Working directory for your Julia projects
 WORKDIR /workspace
 
-# Keep Julia's depot (package cache) inside workspace so it’s writable even for non-root
+# Keep Julia's depot (package cache) inside workspace so it is writable even for non-root
 ENV JULIA_DEPOT_PATH=/workspace/.julia
-
