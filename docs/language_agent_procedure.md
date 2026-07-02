@@ -502,7 +502,10 @@ If the converter lacks the language profile, lock `/papyrax`, add language suppo
 
 ## Phase 6: Installer Agent
 
-Run the installer on one representative row per repository to collect repo-level install configs faster.
+Run the installer on one representative row per repository to collect repo-level
+install configs faster. The selector chooses the row with the newest matching
+instance `created_at` value for each repository; if a repository has no parseable
+`created_at` values, it falls back to input order for deterministic compatibility.
 
 ```bash
 python3 scripts/select_one_descriptor_per_repo.py \
