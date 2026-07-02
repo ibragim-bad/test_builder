@@ -181,6 +181,23 @@ CONTROL_WORDS = frozenset(
     "if for while switch catch return throw assert await new sizeof typeof".split()
 )
 
+
+ELIXIR_PUBLIC_DEFINITION_MACROS = frozenset(
+    {
+        "def",
+        "defdelegate",
+        "defguard",
+        "defmacro",
+    }
+)
+
+ELIXIR_PRIVATE_DEFINITION_MACROS = frozenset({"defguardp", "defmacrop", "defp"})
+
+ELIXIR_MODULE_DEFINITION_MACROS = frozenset({"defimpl", "defmodule", "defprotocol"})
+
+ELIXIR_IDENTIFIER_RE = r"[A-Za-z_][A-Za-z0-9_!?=]*"
+ELIXIR_MODULE_RE = r"[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*"
+
 @dataclass(frozen=True)
 class DiffFile:
     path: str
@@ -695,6 +712,16 @@ def compact_signature(raw: str) -> str:
     return re.sub(r"\s+", " ", line)
 
 
+def compact_elixir_signature(raw: str) -> str:
+    raw = raw.strip()
+    if not raw:
+        return ""
+    line = raw.splitlines()[0].strip()
+    if len(line) > 300:
+        line = line[:297].rstrip() + "..."
+    return re.sub(r"\s+", " ", line)
+
+
 def contains_function_value(node) -> bool:
     for child in walk_tree(node):
         if node_kind(child) in FUNCTION_VALUE_NODE_TYPES:
@@ -747,6 +774,123 @@ def include_candidate(language: str, name: str, signature: str) -> bool:
     return True
 
 
+def first_child_identifier(node, source_bytes: bytes) -> str:
+    for child in node_children(node):
+        if is_identifier_node(child):
+            return node_text(child, source_bytes).strip()
+    return ""
+
+
+def balanced_parenthetical_prefix(text: str) -> str:
+    text = text.lstrip()
+    if not text.startswith("("):
+        return ""
+    depth = 0
+    quote = ""
+    escaped = False
+    for idx, char in enumerate(text):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = ""
+            continue
+        if char in {"'", '"'}:
+            quote = char
+            continue
+        if char == "(":
+            depth += 1
+            continue
+        if char == ")":
+            depth -= 1
+            if depth == 0:
+                return text[1:idx]
+    return ""
+
+
+def parse_elixir_module_name(signature: str, macro: str) -> str:
+    match = re.match(
+        rf"\s*{re.escape(macro)}\s+(?P<name>{ELIXIR_MODULE_RE})\b",
+        signature,
+    )
+    return match.group("name") if match else ""
+
+
+def parse_elixir_function_signature(signature: str, macro: str) -> tuple[str, tuple[str, ...]]:
+    match = re.match(
+        rf"\s*{re.escape(macro)}\s+(?P<name>{ELIXIR_IDENTIFIER_RE})(?P<rest>.*)",
+        signature,
+        flags=re.DOTALL,
+    )
+    if not match:
+        return "", ()
+    name = match.group("name")
+    args_text = balanced_parenthetical_prefix(match.group("rest"))
+    args = tuple(split_top_level_commas(args_text)) if args_text else ()
+    return name, args
+
+
+def elixir_module_qualifier(node, source_bytes: bytes) -> str:
+    parent = node_parent(node)
+    while parent is not None:
+        if node_kind(parent) == "call":
+            macro = first_child_identifier(parent, source_bytes)
+            if macro in ELIXIR_MODULE_DEFINITION_MACROS:
+                name = parse_elixir_module_name(compact_elixir_signature(node_text(parent, source_bytes)), macro)
+                if name:
+                    return name
+        parent = node_parent(parent)
+    return ""
+
+
+def tree_sitter_elixir_definitions_for_file(
+    diff_file: DiffFile,
+    root,
+    source_bytes: bytes,
+) -> list[Candidate]:
+    candidates: list[Candidate] = []
+    for node in walk_tree(root):
+        if node_kind(node) != "call":
+            continue
+        macro = first_child_identifier(node, source_bytes)
+        if macro in ELIXIR_PRIVATE_DEFINITION_MACROS:
+            continue
+
+        raw = node_text(node, source_bytes)
+        signature = compact_elixir_signature(raw)
+        if macro in ELIXIR_MODULE_DEFINITION_MACROS:
+            name = parse_elixir_module_name(signature, macro)
+            candidate_type = "Class"
+            args: tuple[str, ...] = ()
+            qualifier = ""
+        elif macro in ELIXIR_PUBLIC_DEFINITION_MACROS:
+            name, args = parse_elixir_function_signature(raw, macro)
+            candidate_type = "Function"
+            qualifier = elixir_module_qualifier(node, source_bytes)
+        else:
+            continue
+
+        if not include_candidate("elixir", name, signature):
+            continue
+        candidates.append(
+            Candidate(
+                name=name,
+                type=candidate_type,
+                path=diff_file.path,
+                args=args,
+                bases=(),
+                language="elixir",
+                signature=signature,
+                extraction_mode="tree_sitter",
+                visibility="public",
+                qualifier=qualifier,
+            )
+        )
+    return candidates
+
+
 def tree_sitter_definitions_for_file(
     diff_file: DiffFile,
     registry: TreeSitterRegistry,
@@ -772,6 +916,8 @@ def tree_sitter_definitions_for_file(
     root = tree_root_node(tree)
     if root is None:
         return []
+    if language == "elixir":
+        return tree_sitter_elixir_definitions_for_file(diff_file, root, source_bytes)
 
     candidates = []
     for node in walk_tree(root):

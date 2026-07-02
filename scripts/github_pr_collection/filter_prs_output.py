@@ -53,8 +53,11 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".r",
     ".scala",
     ".swift",
+    ".ex",
+    ".exs",
 }
 LANGUAGE_SOURCE_SUFFIXES = {
+    "elixir": {".ex", ".exs"},
     "go": {".go"},
     "java": {".java"},
     "kotlin": {".kt", ".kts"},
@@ -82,6 +85,8 @@ INLINE_TEST_SUFFIXES = {
     ".r",
     ".scala",
     ".swift",
+    ".ex",
+    ".exs",
 }
 INLINE_TEST_PATTERNS = {
     ".py": re.compile(r"\b(def\s+test_[A-Za-z0-9_]*|class\s+Test[A-Za-z0-9_]*|pytest\.|unittest\.)"),
@@ -126,6 +131,16 @@ INLINE_TEST_PATTERNS = {
         r"|\bclass\s+\w*(?:Tests|TestCase)\b"
         r"|\bfunc\s+test[A-Za-z0-9_]*\s*\("
         r"|\bXCT(?:Assert|Fail|Expect)\w*\s*\("
+    ),
+    ".ex": re.compile(
+        r"\buse\s+ExUnit\.Case\b"
+        r"|\bExUnit\.start\s*\("
+        r"|\b(?:describe|test)\s+\""
+    ),
+    ".exs": re.compile(
+        r"\buse\s+ExUnit\.Case\b"
+        r"|\bExUnit\.start\s*\("
+        r"|\b(?:describe|test)\s+\""
     ),
 }
 
