@@ -1,10 +1,13 @@
 # Elixir build container
 # Stable Elixir + Erlang on Debian with common native deps
 
-FROM --platform=linux/amd64 elixir:1.16
+FROM --platform=linux/amd64 elixir:1.18.4-otp-27
 
 ARG DEBIAN_FRONTEND=noninteractive
-ENV TZ=Etc/UTC
+ENV TZ=Etc/UTC \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    ELIXIR_ERL_OPTIONS=+fnu
 
 # Base tools + native libs many Elixir/Erlang NIFs depend on
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -18,6 +21,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     cmake \
     gnupg \
+    inotify-tools \
+    nodejs \
+    npm \
+    python3 \
+    python3-pip \
+    python3-venv \
+    rustc \
+    cargo \
     libssl-dev \
     zlib1g-dev \
     libgmp-dev \
@@ -33,7 +44,10 @@ ENV MIX_HOME=/workspace/.mix \
     XDG_DATA_HOME=/workspace/.local/share
 
 # Pre-install Hex and Rebar locally (uses MIX_HOME/HEX_HOME above)
-RUN mix local.hex --force && mix local.rebar --force
+RUN mkdir -p /workspace \
+ && mix local.hex --force \
+ && mix local.rebar --force \
+ && chmod -R 777 /workspace
 
 # Create a non-root user (uncomment USER line below to use it)
 RUN adduser --disabled-password --gecos 'dog' nonroot
