@@ -52,12 +52,14 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".lua",
     ".r",
     ".scala",
+    ".dart",
     ".swift",
     ".ex",
     ".exs",
     ".jl",
 }
 LANGUAGE_SOURCE_SUFFIXES = {
+    "dart": {".dart"},
     "elixir": {".ex", ".exs"},
     "go": {".go"},
     "java": {".java"},
@@ -86,6 +88,7 @@ INLINE_TEST_SUFFIXES = {
     ".lua",
     ".r",
     ".scala",
+    ".dart",
     ".swift",
     ".ex",
     ".exs",
@@ -128,6 +131,10 @@ INLINE_TEST_PATTERNS = {
         r"\b(test|property|scenario|feature|describe|it)\s*\("
         r"|\bclass\s+\w*(?:Spec|Suite|Test)\b"
         r"|\b(?:should|must|can)\s+\""
+    ),
+    ".dart": re.compile(
+        r"\b(test|testWidgets|group|setUp|tearDown|expect)\s*\("
+        r"|\bvoid\s+main\s*\("
     ),
     ".swift": re.compile(
         r"\bimport\s+XCTest\b"
