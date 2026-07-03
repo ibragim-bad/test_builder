@@ -1,0 +1,57 @@
+FROM --platform=linux/amd64 docker.io/library/perl:5.40-bookworm AS perl_base
+
+ARG DEBIAN_FRONTEND=noninteractive
+ENV TZ=Etc/UTC \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    PERL_MM_USE_DEFAULT=1 \
+    PERL_CPANM_OPT="--notest --quiet"
+
+RUN set -eux; \
+    apt-get update -qq; \
+    apt-get install -y -qq --no-install-recommends \
+        bash \
+        ca-certificates \
+        curl \
+        wget \
+        git \
+        unzip \
+        zip \
+        tar \
+        gzip \
+        xz-utils \
+        jq \
+        sudo \
+        locales \
+        build-essential \
+        pkg-config \
+        cmake \
+        make \
+        gcc \
+        g++ \
+        libssl-dev \
+        zlib1g-dev \
+        libexpat1-dev \
+        libxml2-dev \
+        libcurl4-openssl-dev \
+        libdb-dev \
+        libgdbm-dev \
+        libreadline-dev \
+        libsqlite3-dev \
+        libffi-dev \
+        cpanminus; \
+    echo 'en_US.UTF-8 UTF-8' >> /etc/locale.gen; \
+    locale-gen en_US.UTF-8; \
+    rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    cpanm Carton App::cpm; \
+    perl -v; \
+    cpanm --version; \
+    carton --version; \
+    cpm --version; \
+    prove --version; \
+    git --version; \
+    cmake --version | head -n 1
+
+WORKDIR /workspace

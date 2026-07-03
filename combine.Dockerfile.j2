@@ -14,7 +14,11 @@ RUN <<-DOCKER_RUN_EOF
     git reset --hard {{ spec.base_commit }};
     git remote remove origin;
     {%- for cmd in spec.install_config.install %}
-    ( {{ cmd }} ) || true;
+    cat > /tmp/papyrax_install_{{ loop.index }}.sh <<'PAPYRAX_INSTALL_CMD_{{ loop.index }}'
+{{ cmd }}
+PAPYRAX_INSTALL_CMD_{{ loop.index }}
+    sh -ux /tmp/papyrax_install_{{ loop.index }}.sh || true;
+    rm -f /tmp/papyrax_install_{{ loop.index }}.sh;
     {%- endfor %}
 DOCKER_RUN_EOF
 

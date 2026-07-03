@@ -88,7 +88,7 @@ query ($owner: String!, $name: String!, $pageSize: Int!, $cursor: String) {
 }
 """
 
-TEST_PATH_PATTERN = re.compile(r"(?i)(test(?:ing|s)?|e2e)")
+TEST_PATH_PATTERN = re.compile(r"(?i)(test(?:ing|s)?|e2e|(?:^|/)(?:t|xt)/|\.t$)")
 DIFF_GIT_PATTERN = re.compile(r"^diff --git a/(.*?) b/(.*?)$")
 KNOWN_BOT_LOGINS = {
     "dependabot[bot]",
@@ -308,11 +308,31 @@ def compute_rate_limit(headers: Dict[str, str]) -> RateLimitStatus:
 
 def maybe_sleep_for_rate_limit(response: requests.Response) -> None:
     status = compute_rate_limit(response.headers)
-    if status.remaining == 0:
+    if status.remaining == 0 and response.status_code == 403:
         now = int(time.time())
         reset_in = max((status.reset_epoch or now) - now, 0) + 1
         print(f"Rate limit reached; sleeping {reset_in} seconds...", file=sys.stderr)
         time.sleep(reset_in)
+
+
+def sleep_for_graphql_rate_limit(status: RateLimitStatus) -> None:
+    now = int(time.time())
+    if status.reset_epoch is None:
+        reset_in = 300
+    else:
+        reset_in = max(status.reset_epoch - now, 0) + 1
+    print(
+        f"GraphQL rate limit reached; sleeping {reset_in} seconds...",
+        file=sys.stderr,
+    )
+    time.sleep(reset_in)
+
+
+def is_graphql_rate_limit_error(errors: List[Dict]) -> bool:
+    return any(
+        err.get("type") == "RATE_LIMIT" or err.get("code") == "graphql_rate_limit"
+        for err in errors
+    )
 
 
 def request_with_rate_limit(
@@ -348,25 +368,32 @@ def run_graphql(
     query: str,
     variables: Dict,
 ) -> Tuple[Optional[Dict], RateLimitStatus]:
-    response = request_with_rate_limit(
-        session,
-        "POST",
-        GITHUB_API_URL,
-        headers=headers,
-        json_payload={"query": query, "variables": variables},
-    )
-    payload = response.json()
-    status = compute_rate_limit(response.headers)
+    while True:
+        response = request_with_rate_limit(
+            session,
+            "POST",
+            GITHUB_API_URL,
+            headers=headers,
+            json_payload={"query": query, "variables": variables},
+        )
+        payload = response.json()
+        status = compute_rate_limit(response.headers)
 
-    if "errors" in payload:
-        errors = payload['errors']
-        # Skip NOT_FOUND errors (repository doesn't exist or is inaccessible)
-        if any(err.get('type') == 'NOT_FOUND' for err in errors):
-            print(f"Repository not found or inaccessible, skipping: {errors}", file=sys.stderr)
-            return None, status
-        raise RuntimeError(f"GraphQL errors: {errors}")
+        if "errors" in payload:
+            errors = payload["errors"]
+            if is_graphql_rate_limit_error(errors):
+                sleep_for_graphql_rate_limit(status)
+                continue
+            # Skip NOT_FOUND errors (repository doesn't exist or is inaccessible)
+            if any(err.get("type") == "NOT_FOUND" for err in errors):
+                print(
+                    f"Repository not found or inaccessible, skipping: {errors}",
+                    file=sys.stderr,
+                )
+                return None, status
+            raise RuntimeError(f"GraphQL errors: {errors}")
 
-    return payload["data"], status
+        return payload["data"], status
 
 
 def fetch_pr_patch(

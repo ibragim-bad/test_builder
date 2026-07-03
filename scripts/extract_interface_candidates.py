@@ -56,8 +56,13 @@ LANG_BY_EXTENSION = {
     ".sc": "scala",
     ".dart": "dart",
     ".lua": "lua",
+    ".cgi": "perl",
     ".ex": "elixir",
     ".exs": "elixir",
+    ".pl": "perl",
+    ".pm": "perl",
+    ".psgi": "perl",
+    ".t": "perl",
     ".clj": "clojure",
     ".cljs": "clojure",
     ".cljc": "clojure",
@@ -198,6 +203,68 @@ ELIXIR_MODULE_DEFINITION_MACROS = frozenset({"defimpl", "defmodule", "defprotoco
 ELIXIR_IDENTIFIER_RE = r"[A-Za-z_][A-Za-z0-9_!?=]*"
 ELIXIR_MODULE_RE = r"[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*"
 
+CLOJURE_PUBLIC_FUNCTION_DEFINITION_MACROS = frozenset(
+    {
+        "defmethod",
+        "defmacro",
+        "defmulti",
+        "defn",
+    }
+)
+
+CLOJURE_PRIVATE_FUNCTION_DEFINITION_MACROS = frozenset({"defmacro-", "defn-"})
+
+CLOJURE_CLASS_DEFINITION_MACROS = frozenset(
+    {
+        "definterface",
+        "defprotocol",
+        "defrecord",
+        "deftype",
+    }
+)
+
+CLOJURE_CONSTANT_DEFINITION_MACROS = frozenset({"def", "defonce"})
+
+CLOJURE_DEFINITION_MACROS = (
+    CLOJURE_PUBLIC_FUNCTION_DEFINITION_MACROS
+    | CLOJURE_PRIVATE_FUNCTION_DEFINITION_MACROS
+    | CLOJURE_CLASS_DEFINITION_MACROS
+    | CLOJURE_CONSTANT_DEFINITION_MACROS
+)
+
+CLOJURE_SPECIAL_FORMS = frozenset(
+    """
+    . .. -> ->> as-> binding case catch comment cond cond-> cond->> condp declare
+    defmacro defmacro- defmethod defmulti defn defn- defonce defprotocol defrecord
+    deftest deftype do doseq dotimes doto extend-protocol extend-type fn for if
+    if-let if-not import in-ns is let letfn loop macroexpand macroexpand-1 ns or
+    proxy quote recur require set! testing the-ns throw try use var when when-first
+    when-let when-not while with-open with-redefs
+    """.split()
+)
+
+CLOJURE_SYMBOL_RE = re.compile(
+    r"(?<![A-Za-z0-9_./$%&*+\-!?<>=])"
+    r"[A-Za-z_$%&*+\-!?<>=][A-Za-z0-9_./$%&*+\-!?<>=]*"
+)
+
+PERL_FUNCTION_DEFINITION_NODE_TYPES = frozenset(
+    {
+        "subroutine_declaration_statement",
+    }
+)
+
+PERL_REFERENCE_NODE_TYPES = frozenset(
+    {
+        "bareword",
+        "function",
+        "method",
+        "package",
+    }
+)
+
+PERL_NAME_RE = re.compile(r"&?[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*")
+
 @dataclass(frozen=True)
 class DiffFile:
     path: str
@@ -246,6 +313,9 @@ class TreeSitterRegistry:
         self._parser_errors: dict[str, list[str]] = {}
         self._loaded_languages: set[str] = set()
         self._language_pack = None
+        self._language_pack_configure = None
+        self._language_pack_config_cls = None
+        self._language_pack_cache_dir = cache_dir
         self._languages = None
         self._parser_cls = None
 
@@ -253,11 +323,15 @@ class TreeSitterRegistry:
             import tree_sitter_language_pack as language_pack  # type: ignore
 
             self._language_pack = language_pack
+            configure = getattr(language_pack, "configure", None)
+            pack_config = getattr(language_pack, "PackConfig", None)
+            self._language_pack_configure = configure
+            self._language_pack_config_cls = pack_config
             if cache_dir:
-                configure = getattr(language_pack, "configure", None)
-                pack_config = getattr(language_pack, "PackConfig", None)
-                if configure is not None and pack_config is not None:
-                    configure(pack_config(cache_dir=cache_dir))
+                # Do not eagerly configure the cache. Some cached grammars can
+                # fail in a way that leaves the package unable to fall back to
+                # its installed defaults in the same process.
+                pass
         except Exception:
             self._language_pack = None
 
@@ -326,6 +400,10 @@ class TreeSitterRegistry:
                 except Exception as exc:
                     errors.append(f"tree_sitter_language_pack.get_language({alias}): {exc}")
 
+            parser = self._get_language_pack_parser_with_cache(alias, errors)
+            if parser is not None:
+                return parser
+
         if self._languages is not None:
             get_parser = getattr(self._languages, "get_parser", None)
             if get_parser is not None:
@@ -342,6 +420,39 @@ class TreeSitterRegistry:
                 except Exception as exc:
                     errors.append(f"tree_sitter_languages.get_language({alias}): {exc}")
 
+        return None
+
+    def _get_language_pack_parser_with_cache(self, alias: str, errors: list[str]):
+        if (
+            self._language_pack is None
+            or not self._language_pack_cache_dir
+            or self._language_pack_configure is None
+            or self._language_pack_config_cls is None
+        ):
+            return None
+
+        try:
+            self._language_pack_configure(
+                self._language_pack_config_cls(cache_dir=self._language_pack_cache_dir)
+            )
+        except Exception as exc:
+            errors.append(f"tree_sitter_language_pack.configure(cache_dir): {exc}")
+            return None
+
+        get_parser = getattr(self._language_pack, "get_parser", None)
+        if get_parser is not None:
+            try:
+                return get_parser(alias)
+            except Exception as exc:
+                errors.append(f"tree_sitter_language_pack.get_parser({alias}, cache_dir): {exc}")
+
+        get_language = getattr(self._language_pack, "get_language", None)
+        if get_language is not None:
+            try:
+                language_obj = get_language(alias)
+                return self._parser_from_language(language_obj)
+            except Exception as exc:
+                errors.append(f"tree_sitter_language_pack.get_language({alias}, cache_dir): {exc}")
         return None
 
     def _parser_from_language(self, language_obj):
@@ -845,6 +956,205 @@ def elixir_module_qualifier(node, source_bytes: bytes) -> str:
     return ""
 
 
+def compact_clojure_signature(raw: str) -> str:
+    raw = raw.strip()
+    if not raw:
+        return ""
+    line = raw.splitlines()[0].strip()
+    if len(line) > 300:
+        line = line[:297].rstrip() + "..."
+    return re.sub(r"\s+", " ", line)
+
+
+def split_top_level_whitespace(text: str) -> list[str]:
+    parts = []
+    start = 0
+    depth = 0
+    quote = ""
+    escaped = False
+    pairs = {"(": ")", "[": "]", "{": "}"}
+    closers = set(pairs.values())
+    for idx, char in enumerate(text):
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = ""
+            continue
+        if char == '"':
+            quote = char
+            continue
+        if char in pairs:
+            depth += 1
+            continue
+        if char in closers and depth > 0:
+            depth -= 1
+            continue
+        if char.isspace() and depth == 0:
+            part = text[start:idx].strip()
+            if part:
+                parts.append(part)
+            start = idx + 1
+    tail = text[start:].strip()
+    if tail:
+        parts.append(tail)
+    return parts
+
+
+def clojure_form_values(node) -> list:
+    punctuation = {"(", ")", "[", "]", "{", "}", "^", "'", "`", "~", "@", "#"}
+    return [child for child in node_children(node) if node_kind(child) not in punctuation]
+
+
+def clojure_symbol_name_from_node(node, source_bytes: bytes) -> str:
+    if node_kind(node) == "sym_name":
+        return node_text(node, source_bytes).strip()
+    for child in walk_tree(node):
+        if child is node:
+            continue
+        if node_kind(child) == "sym_name":
+            return node_text(child, source_bytes).strip()
+    return ""
+
+
+def clojure_macro_name(symbol: str) -> str:
+    symbol = symbol.strip()
+    if "/" in symbol:
+        symbol = symbol.rsplit("/", 1)[-1]
+    return symbol
+
+
+def is_valid_clojure_symbol(value: str) -> bool:
+    if not value or "/" in value or value.startswith(":"):
+        return False
+    if value in {"nil", "true", "false"}:
+        return False
+    return bool(re.fullmatch(r"[A-Za-z_$%&*+\-!?<>=.][A-Za-z0-9_$%&*+\-!?<>=.]*", value))
+
+
+def clojure_name_child(
+    form_values: list,
+    source_bytes: bytes,
+    start_index: int = 1,
+) -> tuple[str, object | None, int]:
+    skip_kinds = {"map_lit", "kwd_lit", "meta_lit", "reader_lit", "uneval_lit"}
+    for idx, child in enumerate(form_values[start_index:], start_index):
+        if node_kind(child) in skip_kinds:
+            continue
+        name = clojure_symbol_name_from_node(child, source_bytes)
+        if is_valid_clojure_symbol(name):
+            return name, child, idx
+    return "", None, -1
+
+
+def clojure_args_from_vector(vector_node, source_bytes: bytes) -> tuple[str, ...]:
+    text = node_text(vector_node, source_bytes).strip()
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1].strip()
+    if not text:
+        return ()
+    return tuple(split_top_level_whitespace(text))
+
+
+def clojure_args_after_name(form_values: list, name_idx: int, source_bytes: bytes) -> tuple[str, ...]:
+    for child in form_values[name_idx + 1 :]:
+        kind = node_kind(child)
+        if kind == "str_lit":
+            continue
+        if kind == "vec_lit":
+            return clojure_args_from_vector(child, source_bytes)
+        if kind == "list_lit":
+            child_values = clojure_form_values(child)
+            if child_values and node_kind(child_values[0]) == "vec_lit":
+                return clojure_args_from_vector(child_values[0], source_bytes)
+    return ()
+
+
+def clojure_signature_is_private(macro: str, signature: str) -> bool:
+    return macro in CLOJURE_PRIVATE_FUNCTION_DEFINITION_MACROS or bool(
+        re.search(r"\^:private\b|:private\s+true\b", signature)
+    )
+
+
+def include_clojure_candidate(macro: str, name: str, signature: str) -> bool:
+    if not is_valid_clojure_symbol(name):
+        return False
+    if name in CLOJURE_SPECIAL_FORMS or name.lower() in COMMON_KEYWORDS:
+        return False
+    return not clojure_signature_is_private(macro, signature)
+
+
+def clojure_reference_names(source: str) -> set[str]:
+    refs: set[str] = set()
+    for match in CLOJURE_SYMBOL_RE.finditer(source):
+        if match.start() > 0 and source[match.start() - 1] == ":":
+            continue
+        symbol = match.group(0).strip()
+        base = symbol.rsplit("/", 1)[-1]
+        if (
+            not is_valid_clojure_symbol(base)
+            or base in CLOJURE_SPECIAL_FORMS
+            or base.lower() in COMMON_KEYWORDS
+        ):
+            continue
+        refs.add(symbol)
+        refs.add(base)
+    return refs
+
+
+def tree_sitter_clojure_definitions_for_file(
+    diff_file: DiffFile,
+    root,
+    source_bytes: bytes,
+) -> list[Candidate]:
+    candidates: list[Candidate] = []
+    for node in walk_tree(root):
+        if node_kind(node) != "list_lit":
+            continue
+        form_values = clojure_form_values(node)
+        if not form_values:
+            continue
+
+        macro_symbol = clojure_symbol_name_from_node(form_values[0], source_bytes)
+        macro = clojure_macro_name(macro_symbol)
+        if macro not in CLOJURE_DEFINITION_MACROS:
+            continue
+
+        raw = node_text(node, source_bytes)
+        signature = compact_clojure_signature(raw)
+        name, _name_node, name_idx = clojure_name_child(form_values, source_bytes)
+        if not include_clojure_candidate(macro, name, signature):
+            continue
+
+        if macro in CLOJURE_CLASS_DEFINITION_MACROS:
+            candidate_type = "Class"
+            args: tuple[str, ...] = ()
+        elif macro in CLOJURE_CONSTANT_DEFINITION_MACROS:
+            candidate_type = "Constant"
+            args = ()
+        else:
+            candidate_type = "Function"
+            args = clojure_args_after_name(form_values, name_idx, source_bytes)
+
+        candidates.append(
+            Candidate(
+                name=name,
+                type=candidate_type,
+                path=diff_file.path,
+                args=args,
+                bases=(),
+                language="clojure",
+                signature=signature,
+                extraction_mode="tree_sitter",
+                visibility="public",
+                qualifier="",
+            )
+        )
+    return candidates
+
+
 def tree_sitter_elixir_definitions_for_file(
     diff_file: DiffFile,
     root,
@@ -891,6 +1201,121 @@ def tree_sitter_elixir_definitions_for_file(
     return candidates
 
 
+def clean_perl_name(value: str) -> str:
+    value = value.strip()
+    if value.startswith("&"):
+        value = value[1:]
+    return value
+
+
+def is_valid_perl_name(value: str) -> bool:
+    return bool(PERL_NAME_RE.fullmatch(value))
+
+
+def perl_name_is_private(value: str) -> bool:
+    return clean_perl_name(value).rsplit("::", 1)[-1].startswith("_")
+
+
+def perl_reference_variants(value: str) -> set[str]:
+    name = clean_perl_name(value)
+    if not is_valid_perl_name(name):
+        return set()
+    refs = {name}
+    if "::" in name:
+        refs.add(name.rsplit("::", 1)[-1])
+    return refs
+
+
+def perl_definition_name(node, source_bytes: bytes, wanted_node_types: set[str]) -> str:
+    for child in node_children(node):
+        if node_kind(child) in wanted_node_types:
+            name = clean_perl_name(node_text(child, source_bytes))
+            if is_valid_perl_name(name):
+                return name
+    return ""
+
+
+def extract_perl_args(raw: str) -> tuple[str, ...]:
+    match = re.search(r"\bmy\s*\((?P<args>[^)]*)\)\s*=\s*@_", raw)
+    if match:
+        return tuple(split_top_level_commas(match.group("args")))
+    shift_args = re.findall(r"\bmy\s+(\$[A-Za-z_][A-Za-z0-9_]*)\s*=\s*shift\b", raw)
+    return tuple(shift_args)
+
+
+def compact_perl_signature(raw: str) -> str:
+    signature = compact_signature(raw)
+    if signature.endswith("{"):
+        signature = signature[:-1].rstrip()
+    return signature
+
+
+def tree_sitter_perl_definitions_for_file(
+    diff_file: DiffFile,
+    root,
+    source_bytes: bytes,
+) -> list[Candidate]:
+    candidates: list[Candidate] = []
+    for node in walk_tree(root):
+        node_type = node_kind(node)
+        if node_type in PERL_FUNCTION_DEFINITION_NODE_TYPES:
+            name = perl_definition_name(node, source_bytes, {"bareword", "function"})
+            if not name or perl_name_is_private(name):
+                continue
+            raw = node_text(node, source_bytes)
+            signature = compact_perl_signature(raw)
+            candidates.append(
+                Candidate(
+                    name=name,
+                    type="Function",
+                    path=diff_file.path,
+                    args=extract_perl_args(raw),
+                    bases=(),
+                    language="perl",
+                    signature=signature,
+                    extraction_mode="tree_sitter",
+                    visibility="public_or_referenced",
+                    qualifier="",
+                )
+            )
+        elif node_type == "package_statement":
+            name = perl_definition_name(node, source_bytes, {"package"})
+            if not name:
+                continue
+            signature = compact_perl_signature(node_text(node, source_bytes))
+            candidates.append(
+                Candidate(
+                    name=name,
+                    type="Class",
+                    path=diff_file.path,
+                    args=(),
+                    bases=(),
+                    language="perl",
+                    signature=signature,
+                    extraction_mode="tree_sitter",
+                    visibility="public",
+                    qualifier="",
+                )
+            )
+    return candidates
+
+
+def perl_reference_names_from_tree(root, source_bytes: bytes) -> set[str]:
+    refs: set[str] = set()
+    for node in walk_tree(root):
+        node_type = node_kind(node)
+        if node_type in PERL_REFERENCE_NODE_TYPES:
+            refs.update(perl_reference_variants(node_text(node, source_bytes)))
+            continue
+
+        # `qw(foo bar)` import lists are represented as a single string_content
+        # node, but each imported symbol can be referenced from tests.
+        if node_type == "string_content" and node_kind(node_parent(node)) == "quoted_word_list":
+            for value in node_text(node, source_bytes).split():
+                refs.update(perl_reference_variants(value))
+    return refs
+
+
 def tree_sitter_definitions_for_file(
     diff_file: DiffFile,
     registry: TreeSitterRegistry,
@@ -916,8 +1341,12 @@ def tree_sitter_definitions_for_file(
     root = tree_root_node(tree)
     if root is None:
         return []
+    if language == "clojure":
+        return tree_sitter_clojure_definitions_for_file(diff_file, root, source_bytes)
     if language == "elixir":
         return tree_sitter_elixir_definitions_for_file(diff_file, root, source_bytes)
+    if language == "perl":
+        return tree_sitter_perl_definitions_for_file(diff_file, root, source_bytes)
 
     candidates = []
     for node in walk_tree(root):
@@ -1043,6 +1472,9 @@ def references_from_test_patch(
     for diff_file in added_files_from_diff(test_patch):
         source = "\n".join(diff_file.added_lines)
         language = detect_language(diff_file.path)
+        if language == "clojure":
+            refs.update(clojure_reference_names(source))
+            continue
         parser = registry.get_parser(language) if language != "unknown" else None
         if parser is None:
             continue
@@ -1053,6 +1485,9 @@ def references_from_test_patch(
             continue
         root = tree_root_node(tree)
         if root is None:
+            continue
+        if language == "perl":
+            refs.update(perl_reference_names_from_tree(root, source_bytes))
             continue
         for node in walk_tree(root):
             if is_identifier_node(node):

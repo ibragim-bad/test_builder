@@ -34,7 +34,7 @@ MAX_FILES = 15
 MAX_PATCH_LEN = 100_000
 MAX_TEST_PATCH_LEN = 100_000
 MAX_PROBLEM_LEN = 100_000
-TEST_PATH_PATTERN = re.compile(r"(?i)(test(?:ing|s)?|e2e)")
+TEST_PATH_PATTERN = re.compile(r"(?i)(test(?:ing|s)?|e2e|(?:^|/)(?:t|xt)/|\.t$)")
 DIFF_GIT_PATTERN = re.compile(r"^diff --git a/(.*?) b/(.*?)$")
 PLUS_FILE_PATTERN = re.compile(r"^\+\+\+ b/(.*?)$")
 SUPPORTED_SOURCE_SUFFIXES = {
@@ -53,12 +53,21 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".r",
     ".scala",
     ".dart",
+    ".cgi",
     ".swift",
+    ".clj",
+    ".cljs",
+    ".cljc",
     ".ex",
     ".exs",
     ".jl",
+    ".pl",
+    ".pm",
+    ".psgi",
+    ".t",
 }
 LANGUAGE_SOURCE_SUFFIXES = {
+    "clojure": {".clj", ".cljs", ".cljc"},
     "dart": {".dart"},
     "elixir": {".ex", ".exs"},
     "go": {".go"},
@@ -66,6 +75,7 @@ LANGUAGE_SOURCE_SUFFIXES = {
     "julia": {".jl"},
     "kotlin": {".kt", ".kts"},
     "lua": {".lua"},
+    "perl": {".cgi", ".pl", ".pm", ".psgi", ".t"},
     "python": {".py", ".pyi"},
     "r": {".r"},
     "rust": {".rs"},
@@ -89,10 +99,17 @@ INLINE_TEST_SUFFIXES = {
     ".r",
     ".scala",
     ".dart",
+    ".cgi",
     ".swift",
+    ".clj",
+    ".cljs",
+    ".cljc",
     ".ex",
     ".exs",
     ".jl",
+    ".pl",
+    ".pm",
+    ".psgi",
 }
 INLINE_TEST_PATTERNS = {
     ".py": re.compile(r"\b(def\s+test_[A-Za-z0-9_]*|class\s+Test[A-Za-z0-9_]*|pytest\.|unittest\.)"),
@@ -142,6 +159,21 @@ INLINE_TEST_PATTERNS = {
         r"|\bfunc\s+test[A-Za-z0-9_]*\s*\("
         r"|\bXCT(?:Assert|Fail|Expect)\w*\s*\("
     ),
+    ".clj": re.compile(
+        r"\bdeftest\b"
+        r"|\buse-fixtures\b"
+        r"|\b(?:clojure\.test|cljs\.test)/(?:deftest|testing|is|are)\b"
+    ),
+    ".cljs": re.compile(
+        r"\bdeftest\b"
+        r"|\buse-fixtures\b"
+        r"|\b(?:clojure\.test|cljs\.test)/(?:deftest|testing|is|are)\b"
+    ),
+    ".cljc": re.compile(
+        r"\bdeftest\b"
+        r"|\buse-fixtures\b"
+        r"|\b(?:clojure\.test|cljs\.test)/(?:deftest|testing|is|are)\b"
+    ),
     ".ex": re.compile(
         r"\buse\s+ExUnit\.Case\b"
         r"|\bExUnit\.start\s*\("
@@ -156,6 +188,22 @@ INLINE_TEST_PATTERNS = {
         r"@test(?:set|item|_throws|_broken|_skip|_logs|_nowarn|_deprecated|_warn)?\b"
         r"|\busing\s+Test\b"
         r"|\bTest\.(?:@test|@testset)\b"
+    ),
+    ".cgi": re.compile(
+        r"\buse\s+(?:Test::More|Test2::V0|Test::Fatal|Test::Exception)\b"
+        r"|\b(?:ok|is|is_deeply|like|unlike|cmp_ok|can_ok|isa_ok|subtest|done_testing|plan)\s*\("
+    ),
+    ".pl": re.compile(
+        r"\buse\s+(?:Test::More|Test2::V0|Test::Fatal|Test::Exception)\b"
+        r"|\b(?:ok|is|is_deeply|like|unlike|cmp_ok|can_ok|isa_ok|subtest|done_testing|plan)\s*\("
+    ),
+    ".pm": re.compile(
+        r"\buse\s+(?:Test::More|Test2::V0|Test::Fatal|Test::Exception)\b"
+        r"|\b(?:ok|is|is_deeply|like|unlike|cmp_ok|can_ok|isa_ok|subtest|done_testing|plan)\s*\("
+    ),
+    ".psgi": re.compile(
+        r"\buse\s+(?:Test::More|Test2::V0|Test::Fatal|Test::Exception)\b"
+        r"|\b(?:ok|is|is_deeply|like|unlike|cmp_ok|can_ok|isa_ok|subtest|done_testing|plan)\s*\("
     ),
 }
 
