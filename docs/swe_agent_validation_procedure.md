@@ -1,13 +1,19 @@
 # SWE Agent Validation Procedure
 
-This guide describes the post-camera-ready SWE-agent validation pass for a
-single language benchmark. It starts after a language agent has produced a
-camera-ready or joined camera-ready dataset following
-`docs/language_agent_procedure.md`.
+This guide describes the SWE-agent validation pass for a single language benchmark. It starts after a language agent has produced a camera-ready or joined camera-ready dataset following `docs/language_agent_procedure.md`.
 
 The goal is not to maximize model score. The goal is to prove that the final
 benchmark contains 30 clean, solvable rows and is not too easy for the reference
 SWE agent.
+
+The validation order is:
+
+1. Evaluate solvability and contract clarity for every candidate row before running the SWE agent.
+2. Run GLM-5.2 pass@5 as the reference SWE agent.
+3. Re-evaluate every unsolved row using the GLM trajectories, predicted patches, and failed-test logs.
+
+Do not rely on the original language agent to have caught all row-quality
+issues. This pass is the final quality gate.
 
 ## Required Outcome
 
@@ -15,6 +21,8 @@ Each language must finish this procedure with:
 
 - exactly 30 final rows;
 - every row judged solvable;
+- every row reviewed for solvability before the GLM-5.2 run;
+- every GLM-5.2-unsolved row reviewed again with trajectories and failed logs;
 - no more than 15 rows solved by GLM-5.2 at pass@5;
 - all commands, outputs, repairs, and row decisions documented under
   `runs/LANGUAGE_NAME/swe_agent_runs/`;
@@ -48,6 +56,8 @@ Use descriptive output names, for example:
 runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_final_glm_5_2_pass5_YYYYMMDD_HHMMSS.jsonl
 runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_final_glm_5_2_pass5_YYYYMMDD_HHMMSS.summary.json
 runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_final_glm_5_2_pass5_YYYYMMDD_HHMMSS.row_audit.tsv
+runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_pre_swe_solvability_review.md
+runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_unsolved_trajectory_review.md
 runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_swe_agent_validation_decisions.md
 ```
 
@@ -72,6 +82,45 @@ Do not use an earlier candidate set merely because it already has a SWAN config.
 If the final public rows are not already in SWAN task shape, create a separate
 SWAN/SWE-agent task copy under `runs/LANGUAGE_NAME/swe_agent_runs/`. Do not edit
 the final dataset in place.
+
+## Pre-SWE Solvability Review
+
+Before running GLM-5.2, review every candidate row. Store the review under:
+
+```text
+runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_pre_swe_solvability_review.md
+```
+
+For each row, inspect:
+
+- the task/problem statement;
+- the repository context needed to understand the change;
+- the golden patch;
+- the hidden test patch;
+- `FAIL_TO_PASS` and `PASS_TO_PASS` buckets;
+- previous execution/SWAN validation evidence.
+
+Answer these questions for every row:
+
+1. Is the task cleanly solvable from the issue, repo context, and public conventions?
+2. Does the golden patch implement that task, rather than a different or larger behavior?
+3. Do the hidden tests check user-visible behavior, documented public API, or repo-established internal contracts?
+4. Would a plausible alternative implementation satisfy the task but fail only because the tests require arbitrary helper names, arbitrary payload field names, or implementation details not implied by the task or repo?
+
+A row must be marked replacement debt before the SWE-agent run if the expected contract is not clear enough to distinguish a wrong solution from a different valid solution. Prior gold validation is necessary evidence, but it is not sufficient by itself.
+
+Contract red flags include:
+
+- a vague task statement plus hidden tests that require exact new helper names;
+- a hidden-test-only data shape when the issue and repo conventions do not imply that shape;
+- tests that primarily check private implementation hooks instead of the requested behavior;
+- a golden patch that documents a new public contract that the issue did not request and the existing repo did not imply;
+- hidden tests that would reject a user-visible behaviorally correct solution.
+
+If a row is borderline but still kept, record why the contract is inferable.
+Examples of acceptable inference include established conventions, existing config schema style, documented repo APIs, or a direct compatibility requirement from the issue.
+
+Rows rejected during this pre-SWE review must be excluded or replaced before the GLM-5.2 run. Do not spend the reference-model run on rows already known to be unclean. Any replacement row must pass this same pre-SWE review before it is included in the candidate set.
 
 ## Reference Model
 
@@ -106,11 +155,9 @@ runtime:
   parallelism: 5
 ```
 
-## Initial GLM-5.2 Pass@5 Run
+## GLM-5.2 Pass@5 Run
 
-Prepare a SWAN config for GLM-5.2, pass@5, using the final language dataset as
-input. Store both the generated config and the output JSONL under
-`runs/LANGUAGE_NAME/swe_agent_runs/`.
+Prepare a SWAN config for GLM-5.2, pass@5, using the candidate language dataset that passed the pre-SWE solvability review. Store both the generated config and the output JSONL under `runs/LANGUAGE_NAME/swe_agent_runs/`.
 
 Command shape:
 
@@ -138,7 +185,14 @@ After the run, summarize the JSONL into at least:
 - total API calls;
 - links/paths to raw trajectories and predicted patches.
 
-## Unsolved Row Review
+## Trajectory-Informed Unsolved Row Review
+
+After the GLM-5.2 run, review every row not solved at pass@5. Store the review
+under:
+
+```text
+runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_unsolved_trajectory_review.md
+```
 
 For every row not solved by GLM-5.2 at pass@5, inspect:
 
@@ -151,9 +205,11 @@ For every row not solved by GLM-5.2 at pass@5, inspect:
 - test logs from the failed attempts;
 - any previous execution/SWAN validation evidence.
 
-Answer this question for each unsolved row:
+Answer these questions for each unsolved row:
 
-> Is the task cleanly solvable?
+1. Is the task cleanly solvable?
+2. Did GLM-5.2 fail because it missed a clear requirement, broke existing behavior, or stopped before implementing the fix?
+3. Or did GLM-5.2 produce a plausible task-satisfying behavior that failed only because the hidden tests require an underspecified contract?
 
 A row is cleanly solvable only if all of these are true:
 
@@ -166,7 +222,10 @@ A row is cleanly solvable only if all of these are true:
 
 If the row is cleanly solvable, keep it even if GLM-5.2 failed.
 
-If the row is not clean, decide whether it is trivially repairable.
+If the row is not clean, decide whether it is trivially repairable. If it is not
+trivially repairable, exclude it and record replacement debt.
+
+The trajectory review must distinguish model mistakes from row-quality problems. Keep rows where GLM missed a clear lifecycle hook, parser edge case, existing public API, or documented behavior. Exclude rows where the only failure is that GLM chose a reasonable alternative contract that the task and repo did not rule out.
 
 ## Repair Policy
 
@@ -214,8 +273,7 @@ If fewer than 30 rows remain:
 4. Document the source of the added rows in the target language docs.
 
 Rows from overflow or a new tranche are not automatically clean. They must go
-through the same GLM-5.2 pass@5 run, unsolved-row review, repair policy, and
-clean/solvable decision.
+through the same pre-SWE solvability review, GLM-5.2 pass@5 run, trajectory-informed unsolved-row review, repair policy, and clean/solvable decision.
 
 ## Difficulty Gate
 
@@ -264,7 +322,9 @@ It must include:
 
 - final input artifact path;
 - final output artifact path;
+- pre-SWE solvability review path;
 - GLM-5.2 pass@5 output path;
+- trajectory-informed unsolved-row review path;
 - GLM-5.2 pass@5 solved count;
 - list of solved rows;
 - list of unsolved but judged solvable rows;
