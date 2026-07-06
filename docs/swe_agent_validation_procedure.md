@@ -79,6 +79,15 @@ for the target language. Consult the handoff documentation to see which file it 
 
 Do not use an earlier candidate set merely because it already has a SWAN config.
 
+If the final dataset is revised after a previous GLM-5.2 pass@5 run, do not
+rerun rows whose public task contract and execution environment are unchanged.
+Reuse the previous GLM outputs, trajectories, predicted patches, test logs, and
+unsolved-row decisions for those unchanged rows. Run GLM-5.2 only on rows that
+are new or materially changed, such as rows with a changed task statement,
+golden patch, hidden tests, image, install config, or expected test buckets.
+The final validation summary must explicitly record which rows reused prior
+GLM evidence and which rows received a new incremental GLM run.
+
 If the final public rows are not already in SWAN task shape, create a separate
 SWAN/SWE-agent task copy under `runs/LANGUAGE_NAME/swe_agent_runs/`. Do not edit
 the final dataset in place.
@@ -158,6 +167,12 @@ runtime:
 ## GLM-5.2 Pass@5 Run
 
 Prepare a SWAN config for GLM-5.2, pass@5, using the candidate language dataset that passed the pre-SWE solvability review. Store both the generated config and the output JSONL under `runs/LANGUAGE_NAME/swe_agent_runs/`.
+
+For an initial validation pass, run all candidate rows. For an incremental
+replacement pass, run only the new or materially changed rows and merge the
+new GLM evidence with the prior evidence for unchanged rows when writing the
+final decisions document. Do not rerun unchanged rows just because the final
+30-row file was regenerated.
 
 Command shape:
 
