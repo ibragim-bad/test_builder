@@ -2,9 +2,7 @@
 
 This guide describes the SWE-agent validation pass for a single language benchmark. It starts after a language agent has produced a camera-ready or joined camera-ready dataset following `docs/language_agent_procedure.md`.
 
-The goal is not to maximize model score. The goal is to prove that the final
-benchmark contains 30 clean, solvable rows and is not too easy for the reference
-SWE agent.
+The goal is not to maximize model score. The goal is to prove that the final benchmark contains 30 clean, solvable rows and is not too easy for the reference SWE agent.
 
 The validation order is:
 
@@ -12,8 +10,7 @@ The validation order is:
 2. Run GLM-5.2 pass@5 as the reference SWE agent.
 3. Re-evaluate every unsolved row using the GLM trajectories, predicted patches, and failed-test logs.
 
-Do not rely on the original language agent to have caught all row-quality
-issues. This pass is the final quality gate.
+Do not rely on the original language agent to have caught all row-quality issues. This pass is the final quality gate.
 
 ## Required Outcome
 
@@ -26,11 +23,9 @@ Each language must finish this procedure with:
 - no more than 15 rows solved by GLM-5.2 at pass@5;
 - all commands, outputs, repairs, and row decisions documented under
   `runs/LANGUAGE_NAME/swe_agent_runs/`;
-- any new collection, overflow use, or row repair documented in the target
-  language docs and handoff.
+- any new collection, overflow use, or row repair documented in the target language docs and handoff.
 
-If the language has fewer than 30 solvable rows, add rows. If GLM-5.2 solves
-more than 15 rows at pass@5, add harder rows and rebuild the final 30-row set.
+If the language has fewer than 30 solvable rows, add rows. If GLM-5.2 solves more than 15 rows at pass@5, add harder rows and rebuild the final 30-row set.
 
 ## Directory Layout
 
@@ -74,23 +69,13 @@ For each command, include:
 
 ## Input Dataset Rule
 
-Always run the SWE agent on the most final, most joined, most complete dataset
-for the target language. Consult the handoff documentation to see which file it is.
+Always run the SWE agent on the most final, most joined, most complete dataset for the target language. Consult the handoff documentation to see which file it is.
 
 Do not use an earlier candidate set merely because it already has a SWAN config.
 
-If the final dataset is revised after a previous GLM-5.2 pass@5 run, do not
-rerun rows whose public task contract and execution environment are unchanged.
-Reuse the previous GLM outputs, trajectories, predicted patches, test logs, and
-unsolved-row decisions for those unchanged rows. Run GLM-5.2 only on rows that
-are new or materially changed, such as rows with a changed task statement,
-golden patch, hidden tests, image, install config, or expected test buckets.
-The final validation summary must explicitly record which rows reused prior
-GLM evidence and which rows received a new incremental GLM run.
+If the final dataset is revised after a previous GLM-5.2 pass@5 run, do not rerun rows whose public task contract and execution environment are unchanged. Reuse the previous GLM outputs, trajectories, predicted patches, test logs, and unsolved-row decisions for those unchanged rows. Run GLM-5.2 only on rows that are new or materially changed, such as rows with a changed task statement, golden patch, hidden tests, image, install config, or expected test buckets. The final validation summary must explicitly record which rows reused prior GLM evidence and which rows received a new incremental GLM run.
 
-If the final public rows are not already in SWAN task shape, create a separate
-SWAN/SWE-agent task copy under `runs/LANGUAGE_NAME/swe_agent_runs/`. Do not edit
-the final dataset in place.
+If the final public rows are not already in SWAN task shape, create a separate SWAN/SWE-agent task copy under `runs/LANGUAGE_NAME/swe_agent_runs/`. Do not edit the final dataset in place.
 
 ## Pre-SWE Solvability Review
 
@@ -156,8 +141,7 @@ retry:
   wait: null
 ```
 
-Default runtime parallelism may stay at `5` unless the coordinator requests a
-different value:
+Default runtime parallelism may stay at `5` unless the coordinator requests a different value:
 
 ```yaml
 runtime:
@@ -168,11 +152,7 @@ runtime:
 
 Prepare a SWAN config for GLM-5.2, pass@5, using the candidate language dataset that passed the pre-SWE solvability review. Store both the generated config and the output JSONL under `runs/LANGUAGE_NAME/swe_agent_runs/`.
 
-For an initial validation pass, run all candidate rows. For an incremental
-replacement pass, run only the new or materially changed rows and merge the
-new GLM evidence with the prior evidence for unchanged rows when writing the
-final decisions document. Do not rerun unchanged rows just because the final
-30-row file was regenerated.
+For an initial validation pass, run all candidate rows. For an incremental replacement pass, run only the new or materially changed rows and merge the new GLM evidence with the prior evidence for unchanged rows when writing the final decisions document. Do not rerun unchanged rows just because the final 30-row file was regenerated.
 
 Command shape:
 
@@ -202,8 +182,7 @@ After the run, summarize the JSONL into at least:
 
 ## Trajectory-Informed Unsolved Row Review
 
-After the GLM-5.2 run, review every row not solved at pass@5. Store the review
-under:
+After the GLM-5.2 run, review every row not solved at pass@5. Store the review under:
 
 ```text
 runs/LANGUAGE_NAME/swe_agent_runs/LANGUAGE_NAME_unsolved_trajectory_review.md
@@ -237,8 +216,7 @@ A row is cleanly solvable only if all of these are true:
 
 If the row is cleanly solvable, keep it even if GLM-5.2 failed.
 
-If the row is not clean, decide whether it is trivially repairable. If it is not
-trivially repairable, exclude it and record replacement debt.
+If the row is not clean, decide whether it is trivially repairable. If it is not trivially repairable, exclude it and record replacement debt.
 
 The trajectory review must distinguish model mistakes from row-quality problems. Keep rows where GLM missed a clear lifecycle hook, parser edge case, existing public API, or documented behavior. Exclude rows where the only failure is that GLM chose a reasonable alternative contract that the task and repo did not rule out.
 
@@ -246,8 +224,7 @@ The trajectory review must distinguish model mistakes from row-quality problems.
 
 Never repair a dataset in place.
 
-Allowed trivial repairs are changes that do not require rerunning the installer
-agent or execution validation, for example:
+Allowed trivial repairs are changes that do not require rerunning the installer agent or execution validation, for example:
 
 - Unicode/mojibake normalization of expected test names;
 - NFC normalization;
@@ -272,8 +249,7 @@ For every repairable row:
 4. Review the repaired-row trajectories/results again.
 5. Keep the row only if it is now judged cleanly solvable.
 
-If a row is not clean and not trivially repairable, exclude it. Record the row
-as replacement debt.
+If a row is not clean and not trivially repairable, exclude it. Record the row as replacement debt.
 
 ## Adding More Rows
 
@@ -287,13 +263,11 @@ If fewer than 30 rows remain:
 3. Run the same SWE-agent validation procedure on every added row.
 4. Document the source of the added rows in the target language docs.
 
-Rows from overflow or a new tranche are not automatically clean. They must go
-through the same pre-SWE solvability review, GLM-5.2 pass@5 run, trajectory-informed unsolved-row review, repair policy, and clean/solvable decision.
+Rows from overflow or a new tranche are not automatically clean. They must go through the same pre-SWE solvability review, GLM-5.2 pass@5 run, trajectory-informed unsolved-row review, repair policy, and clean/solvable decision.
 
 ## Difficulty Gate
 
-Once there are at least 30 solvable rows, examine GLM-5.2 pass@5 success count
-on the candidate final set.
+Once there are at least 30 solvable rows, examine GLM-5.2 pass@5 success count on the candidate final set.
 
 The benchmark is too easy if:
 
@@ -309,13 +283,11 @@ If the benchmark is too easy:
 4. Validate the added rows with this same procedure.
 5. Choose a final 30-row set with no more than 15 GLM-5.2 pass@5 solved rows.
 
-Do not lower the model score by adding unclean rows. The final set must still
-contain only cleanly solvable rows.
+Do not lower the model score by adding unclean rows. The final set must still contain only cleanly solvable rows.
 
 ## Final Artifact Requirements
 
-The final language artifact after this procedure must be a new copy, not an
-in-place edit of an earlier artifact.
+The final language artifact after this procedure must be a new copy, not an in-place edit of an earlier artifact.
 
 It must contain:
 
