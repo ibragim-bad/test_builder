@@ -20,21 +20,18 @@ SWAN, public export, and Qwen launch.
 Key evidence is linked from `final/dart_funnel_repair_camera_ready.summary.json`
 and integrity hashes are in `manifest.json`.
 
-## Active detached Qwen runs
+## Qwen completion and collection
 
-These are intentionally launched but not waited for or collected:
+Both detached Kubernetes jobs completed and their persisted outputs have now
+been collected with exact ID coverage and no duplicates:
 
-- Non-interfaced 95-row runner: PID `547398`, dataset
-  `swe_agent_runs/dart_funnel95_non_interfaced.json`, output
-  `swe_agent_runs/output/dart_funnel95_non_interfaced_qwen3_6_27b/`.
-- Interfaced 7-row runner: PID `547399`, dataset
-  `swe_agent_runs/dart_funnel7_interfaced.json`, output
-  `swe_agent_runs/output/dart_funnel7_interfaced_qwen3_6_27b/`.
+- Non-interfaced: 25/95 resolved (26.32%); 70 unresolved.
+- Interfaced: 1/7 resolved (14.29%); 6 unresolved.
 
-Both started with `Qwen/Qwen3.6-27B`, have isolated resumable output
-directories, and write redacted launch logs. Their output directories are
-deliberately excluded from the stable commit and manifest. The authoritative
-launch record is `swe_agent_runs/qwen_launches.json`.
+The collected records and paired seven-row comparison are under
+`swe_agent_runs/results/`; their summary is `swe_agent_runs/results/summary.json`.
+The original raw output directories and redacted launch logs remain excluded
+from version control.
 
 ## Shared change
 

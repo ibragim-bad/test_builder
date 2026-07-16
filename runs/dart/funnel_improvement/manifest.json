@@ -1,5 +1,5 @@
 {
-  "created_at_utc": "2026-07-16T10:33:46Z",
+  "created_at_utc": "2026-07-16T12:31:19Z",
   "intentionally_excluded_active_streams": [
     "swe_agent_runs/output/"
   ],
@@ -60,6 +60,22 @@
     "swe_agent_runs/qwen_launches.json": {
       "bytes": 1464,
       "sha256": "412fb0bb1c76accdc37811da22e90ec3fb576bb4acbeae1252f24cdbf5f998a9"
+    },
+    "swe_agent_runs/results/dart_funnel7_interface_comparison.json": {
+      "bytes": 3153,
+      "sha256": "f6220222ff35c802e533cecabed59d4b77f701f7a355132c32c720de714b803d"
+    },
+    "swe_agent_runs/results/dart_funnel7_interfaced_qwen3_6_27b.collected.jsonl": {
+      "bytes": 1600318,
+      "sha256": "57940772298fcdc9df75ec36d99a76199fab12616b17bc0454be570d1e3943ec"
+    },
+    "swe_agent_runs/results/dart_funnel95_non_interfaced_qwen3_6_27b.collected.jsonl": {
+      "bytes": 26460624,
+      "sha256": "c3db79ae2aaf6289d435a1b1683f179a955b261c3b4b4dbf45695b06013186fa"
+    },
+    "swe_agent_runs/results/summary.json": {
+      "bytes": 5131,
+      "sha256": "e7c4105b9bb32922e58d27f1784c401a4e4efe73f9f357cab01dd75c31ebacb1"
     }
   }
 }

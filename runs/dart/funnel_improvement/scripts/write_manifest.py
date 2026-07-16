@@ -25,6 +25,10 @@ FILES = [
     "swe_agent_runs/dart_funnel7_interfaced.json",
     "swe_agent_runs/dart_funnel95_dataset_split.summary.json",
     "swe_agent_runs/qwen_launches.json",
+    "swe_agent_runs/results/dart_funnel95_non_interfaced_qwen3_6_27b.collected.jsonl",
+    "swe_agent_runs/results/dart_funnel7_interfaced_qwen3_6_27b.collected.jsonl",
+    "swe_agent_runs/results/dart_funnel7_interface_comparison.json",
+    "swe_agent_runs/results/summary.json",
 ]
 
 
