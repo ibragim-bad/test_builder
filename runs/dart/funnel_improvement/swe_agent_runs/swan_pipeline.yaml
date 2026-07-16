@@ -1,0 +1,105 @@
+- setup:
+    - task: start_podman_daemon
+      target: _locals.socket_url
+      defaults:
+        path: /root/podman.sock
+        args: [--storage-driver=vfs, --root=/root/podman]
+  tasks:
+    - task: format_test_results
+      target: expected
+      sources: {FAIL_TO_PASS: FAIL_TO_PASS, PASS_TO_PASS: PASS_TO_PASS}
+    - task: create_sandbox
+      target: _locals.agent_sandbox
+      sources: {image: image_name, socket_url: _locals.socket_url}
+      defaults:
+        sandbox_type: container
+        username: iam
+        password_secret: registry_password
+        container_kwargs:
+          volumes: {/mnt/llm/shared/swan/job_uv_cache: {bind: /root/uv_cache, mode: rw}}
+        env: {UV_HTTP_TIMEOUT: "1800", UV_HTTP_RETRIES: "5"}
+    - task: get_install_config_command
+      target: _locals.agent_install_command
+      sources: {install_config: install_config}
+      defaults: {key: install}
+    - task: run_tests
+      target: _locals.agent_install_log
+      sources: {sandbox: _locals.agent_sandbox, test_cmd: _locals.agent_install_command}
+      defaults: {timeout: 1800}
+    - task: install_uv
+      sources: {sandbox: _locals.agent_sandbox}
+      defaults: {uv_tar_path: /mnt/llm/home/nekrashevich/llmdev_909/uv.tar}
+    - task: upload_mini_swe_agent_package
+      sources: {sandbox: _locals.agent_sandbox}
+      defaults: {path: /mnt/llm/home/nekrashevich/llmdev_909/scaffolds/mini-swe-agent, target_dir: /}
+    - task: run_mini_swe_agent
+      target: _locals.agent_run
+      sources: {problem: problem_statement, sandbox: _locals.agent_sandbox}
+      defaults:
+        model_config:
+          model_name: Qwen/Qwen3.6-27B
+          base_url: http://ibragim-vllm-qwen3-6-27b.default.svc.cluster.local:80/v1
+          api_key: EMPTY
+          model_kwargs:
+            temperature: 1.0
+            top_p: 1.0
+            drop_params: true
+            extra_body: {chat_template_kwargs: {enable_thinking: false}}
+        target: /mini-swe-agent
+        target_uv_cache_dir: /root/uv_cache
+        config_path: assets/scaffolds/mini_swe_agent.yaml
+        litellm_registry_path: /tmp/litellm_registry.json
+    - task: collect_trajectory
+      target: trajectory
+      sources: {sandbox: _locals.agent_sandbox}
+      defaults: {trajectory_path: /root/mini_swe_agent/last_mini_run.traj.json}
+    - task: collect_patch
+      target: pred_patch
+      sources: {sandbox: _locals.agent_sandbox}
+    - task: create_sandbox
+      target: _locals.test_sandbox
+      sources: {image: image_name, socket_url: _locals.socket_url}
+      defaults: {sandbox_type: container, username: iam, password_secret: registry_password}
+    - task: get_install_config_command
+      target: _locals.test_install_command
+      sources: {install_config: install_config}
+      defaults: {key: install}
+    - task: run_tests
+      target: _locals.test_install_log
+      sources: {sandbox: _locals.test_sandbox, test_cmd: _locals.test_install_command}
+      defaults: {timeout: 1800}
+    - task: apply_patch
+      target: _locals.test_patch_apply
+      sources: {sandbox: _locals.test_sandbox, patch: test_patch}
+      defaults: {is_test_patch: true}
+    - task: apply_patch
+      target: _locals.pred_patch_apply
+      sources: {sandbox: _locals.test_sandbox, patch: pred_patch}
+      defaults: {allow_empty: true}
+    - task: run_tests
+      target: test_log
+      sources: {sandbox: _locals.test_sandbox, test_cmd: install_config.test_cmd}
+      defaults: {timeout: 3600}
+    - task: parse_test_log
+      target: test_results
+      sources: {test_log: test_log, test_parser: install_config.log_parser}
+    - task: compare_test_results
+      target: resolved
+      sources: {actual: test_results, expected: expected}
+      defaults: {comparison_rule: "set(actual['PASSED']).issuperset(set(expected['PASSED']))"}
+    - task: validate_resolved
+      target: _locals.resolution_check
+      sources: {resolved: resolved, actual: test_results, expected: expected}
+  runtime:
+    type: k8s_job
+    uv_tar_path: /mnt/llm/home/nekrashevich/llmdev_909/uv.tar
+    uv_cache_dir: null
+    image: cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/podman_custom:test5
+    secrets: {registry_password: {secret: man-registry-sa-static-key, key: password}}
+    max_inputs_per_job: 1
+    parallelism: 50
+    keep_job_temp_dir: true
+  retry:
+    rules: {error_type: swan.tasks.evaluation.UnresolvedAttemptException}
+    max_attempts: 1
+    wait: null

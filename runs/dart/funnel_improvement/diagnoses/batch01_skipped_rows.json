@@ -1,0 +1,66 @@
+[
+  {
+    "instance_id": "flutter__flutter-171646",
+    "repo": "flutter/flutter",
+    "stars": 177533,
+    "test_patch_sha256": "efb3c21b4a8c7078986cbb807253f1eb56d04434817de3520eaada00d12c8f7e",
+    "status": "unrepaired",
+    "reason": "Both runs retain ambient golden-image failures after the patch; changing test assets, golden files, or source is prohibited and no command-only fix is evidenced."
+  },
+  {
+    "instance_id": "flutter__flutter-172326",
+    "repo": "flutter/flutter",
+    "stars": 177533,
+    "test_patch_sha256": "8a938248aa7f0911f9beb61b99d58399581fa0f9a194fb07a5a47fea50c04fc5",
+    "status": "unrepaired",
+    "reason": "Both baseline and patched runs pass; there is no failing test for an allowed configuration repair to convert."
+  },
+  {
+    "instance_id": "flutter__flutter-172328",
+    "repo": "flutter/flutter",
+    "stars": 177533,
+    "test_patch_sha256": "bb40c906b5bbe3bd730b22082e6fca79d01fdcfd46c00bbf83275692b349bcaf",
+    "status": "unrepaired",
+    "reason": "Both baseline and patched runs pass; there is no failing test for an allowed configuration repair to convert."
+  },
+  {
+    "instance_id": "flutter__flutter-173569",
+    "repo": "flutter/flutter",
+    "stars": 177533,
+    "test_patch_sha256": "f3104ad1740bba59d730d3f3594d2b7f94aa62736c24180402dc1f6ad0fc7389",
+    "status": "unrepaired",
+    "reason": "The multi-file command already supplies absolute paths, yet v3 does not retain the patched failing test names. The retained output supplies no further install_config or test_cmd correction without changing the test scope."
+  },
+  {
+    "instance_id": "flutter__flutter-173652",
+    "repo": "flutter/flutter",
+    "stars": 177533,
+    "test_patch_sha256": "d63d34968668147c6297d87e1c48a336c120e1f526ae83f540551eae66a4a449",
+    "status": "unrepaired",
+    "reason": "The web-ui command reports `No tests were found` before and after the patch. The parser repair is not applicable because no test transition exists."
+  },
+  {
+    "instance_id": "flutter__flutter-174001",
+    "repo": "flutter/flutter",
+    "stars": 177533,
+    "test_patch_sha256": "bb7e89c9b38312ab7d8688c9fea9666f90d8528c2b6bf82c720a0f11ef09b94c",
+    "status": "unrepaired",
+    "reason": "The multi-file command already supplies absolute paths, yet v3 does not retain the patched failing test names. The retained output supplies no further install_config or test_cmd correction without changing the test scope."
+  },
+  {
+    "instance_id": "flutter__flutter-174003",
+    "repo": "flutter/flutter",
+    "stars": 177533,
+    "test_patch_sha256": "65fa90c21b1bb85eca5db0b4e3e9febbb096767af3610573e4b455132771aeac",
+    "status": "unrepaired",
+    "reason": "Both runs retain the same create_test.dart setUpAll ProcessException without identifying an installable executable or an allowed test-command correction."
+  },
+  {
+    "instance_id": "flutter__flutter-174239",
+    "repo": "flutter/flutter",
+    "stars": 177533,
+    "test_patch_sha256": "8fcbbe873eebda3182bfc3b2251e886d666e3f47a8febb43ffb9d68b1df5f4db",
+    "status": "unrepaired",
+    "reason": "Slow-tail job was not committed when EV operation 14659f49-c9f378a7-270903e8-ae6a15bc was completed under the procedure. Its duplicate-file command was the final supported configuration repair; no strict bucket evidence exists."
+  }
+]

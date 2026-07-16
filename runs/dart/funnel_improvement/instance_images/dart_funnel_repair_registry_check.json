@@ -1,0 +1,828 @@
+[
+  {
+    "content_digest": "sha256:072ae38aae32e97e30fcbc6481d806f0d67808fb2948654da0c7d8a67b0ce282",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171426:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171426",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:c31becbf411025bcdc93db43f8361aa48d6acf98ff7f04d82b976ccf212f605d",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171475:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171475",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:2da9f4aae4979333c5dddf7cb5b18bad7511acf49b487a345547d0a9c2c10264",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171592:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171592",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:a88f79f412a2d3424b6e6d74faeea67f7940cdc66b26afff5c9b363465b1d21a",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171638:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171638",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:e8e6d7850314f306cd0923a7854c6e905dcb11424f4edb9859010e2153245d0e",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171641:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171641",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:f6a29141f05eaa824f15fa3cc0ad4c05eeeeb594d72dcfeae27bc1d4287f61b9",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171699:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171699",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:a3f3125c3a8a4b4307d2512cc95a1c9072291a6008856bec5d57f565733751cd",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171749:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171749",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:0a4d97b476417f3ab54c09fbe476827440735a3fe9f043dde468fdce68cb498a",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171923:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171923",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:c984de8340ec2a9f3aad8fe9a18c7795efd31f93bc4184fbe516f199f221f9b3",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-171970:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-171970",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:91759f8d20b52afa3ec4485ed3a9d8181e3a161ff05cbadf8765ea83e659ea7a",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172043:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172043",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:67bbeb4555257e53ac2a23ecf0bad1f85ac06957c57de77dd82371cd2c898c4a",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172056:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172056",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:2aa8560e90d9d096a4cbaf327fe9030f814476e09eab89e33942a37be3ae930b",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172141:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172141",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:d9bc63abe68ea44591d73876c9607cf8b6a704a2ab6f95af7f5cd493fc7a11c4",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172510:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172510",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:9fd5029de9ec7cc98b50ab3e965e7122bd0b360e2a5ddc1542b459dcabab2cb8",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172582:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172582",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:dfad246c9ab2d2152d0e32f5ada7543c1e999382b011f2fa74cda04524c42ae3",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172615:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172615",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:80b9f258a07c2cfb3432e9247cdece5cc9fb00d35705bff83506ab54161693b9",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172643:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172643",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:01985fe0cd21bb138ace0cc486026f7d73aedb33f5835fc7c097d61d35921b7a",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172678:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172678",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:68fc7e453a1312114d238ba1d4036435d0bb63c81aa112fe16e6bd643c9e1e43",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172754:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172754",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:60d227235bedd10a8da6d3aa9cde8d7beaaade3648761df7fb02bfec74c09e8d",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172759:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172759",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:a6af1a534dc11ef6ccda28f14f53f45c8debdd69799e6f6cdbf315f9666958bc",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172829:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172829",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:e129a17c21cb4f5576d52bbbc17e560189fbf5ea3b18b7a37a98cfd331cc8337",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172875:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172875",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:df15e3a924507ff8417b18ca4083e865ea84efb7f8e16fdd53b52d7483a47de8",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172913:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172913",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:8467f60e76730b14c081744f3ad6c14c81c74e6ace84ddd8fa8d87719421f2cd",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-172977:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-172977",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:3bd332b2d8170fce5465e9fcda54e7ce81c8c8108d9961099c4f53307f302883",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173148:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173148",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:a6fb6e25ad9bed840ea70d9cba19726467e30a891b977f68f096366f15f0043c",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173156:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173156",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:1b6cdcca2fe888d298e0519caac105abd3e9aa525f9c9c584024f0b0a5726285",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173160:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173160",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:90e7c63d91f3401d86d04739373bafc185cf13c4337946d629296a7d713ce893",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173175:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173175",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:d77b65102e31c520dd441c1412c7308bcfa238b3841a7f145d694cc69573a776",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173280:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173280",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:44462a30f75ed70ee942d9bb18fce95f118a744b71bda678f3444cafc78e6780",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173349:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173349",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:f45f947dc418fcc8d4986d0c909872ef93745447235c848d08effe59bba2adfc",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173362:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173362",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:2b614682c60e846deec172658ef5643a3d9efeb681df9574b9883a21cefae0fb",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173725:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173725",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:15c6dad55b5f43e006bde65404ac5ffc19e926265f5a49fc0a19abf33c492302",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173868:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173868",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:a84b330d4b8646f9ad0584bc62cb94b9d7a6429f73cfd7aa3457ffb27d5196f2",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173925:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173925",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:a25189775cf5ae37cda6736b04912929085040f90de4dd532a633aff39e98cc7",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173953:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173953",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:4116cda4cd1a1d6bcd60251ce4b97453841b9553e7849c49029162b71e42a983",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-173987:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-173987",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:1eca3676b44f52f0a411e0903c0f393a137f5f0cade4c0b62ab9bc375386bb48",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-174018:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-174018",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:e186c321fcaf971af3fa66a1a3033929477e46127d58bfe1a86ea061a10ff4eb",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-174242:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-174242",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:72a79ccf3560982ee9acdbb19d56f384c1ee726a06a0255a1da83313a14d3d20",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-174278:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-174278",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:f6c0ed5d4fed85cc700fe0748e3f181052b45d76b0c7d01480708b51b41d4ded",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-174369:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-174369",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:bf8d58086745e69f80832a385c832288d33f1688171b0e3e873529a1cc0967f9",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-174491:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-174491",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:3ce52aec5eb3639653823ee83fa48a6e325f130fe3001ada215ecb9ac7638f11",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-174497:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-174497",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:971e04a49c6c830ee85f4b9ed839c05a8e5b139bef22d599d38ecb66466ce5a1",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-174600:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-174600",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:5210e3640a97f28be6a7f73775a3ee9fae9807c60ca424ef3e623cb7c69c312c",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-174937:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-174937",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:e1f06ff704d264b742d705b37b465517c0d17272c0305e2a01f0a7780ac9b3e9",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175003:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175003",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:9bc19eb0f2bf3f264739198cde42a94cc9e330bdcc2e28c17074f3b30d76e113",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175039:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175039",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:79f1032bae58fcd1fa2a9f70ad3ba0f4885c361e5ffbee7089ab3993204645db",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175156:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175156",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:8ea503b8f4660e346b40da16865aaf698e9eeef103652c08365507c43c7c015d",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175324:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175324",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:2a3031cc4c8194c09d5d5d59add6c8173697e09bb82c294524080197c4d2535c",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175452:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175452",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:c47c7de67f477e277122d7a56b9a3bc1f2e2dfb8d9d209833c6e3f2084849a8c",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175513:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175513",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:f581ba6f020ec3959eaf1cdabe947ce5476f8e35be0e8f22c838e74ff88c96a8",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175654:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175654",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:8df0d2835465ea7a519dd356970d30f7b39e8381f2a77d6fee7a93f1b83a2cc0",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175664:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175664",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:8f91ed54f29cffafe0f9e9f9a6462ba91ce43ff8be8fc2c7185dc7682a98ea89",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175760:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175760",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:e70da3c97f066bfc24be433ab6fc7c2be6a496f9ed20f595323b52a69791d796",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175832:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175832",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:3d1f4b5ed554c9be3258b80dd22d5b3172b6c5c3bd36eb47ccaa8566e0398189",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175881:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175881",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:f81d7199d3e108114382f32c19cc42a65351175af6847fd9556094673027c27c",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-175900:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-175900",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:00fc6642f995760c07c95f90c77fa5146d0c0450af7d16c925a6e19468e27a64",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176010:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176010",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:1a47a8fda8f25d8b466428c73a2da588f19d88c2c54bd7af555d5eace60b6ac0",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176335:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176335",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:d7e331bef8aa63efc78a9b84b139093487b485532f0659793656eebe2c0f91fd",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176358:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176358",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:d3233af09aa52907fcb51944b360d86f84c45636ad35e382d06a3a19abb52c58",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176375:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176375",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:262a10a37cdada2204227fe57a69aa8b5c36f50a502c6bb6d2ff050468d9774e",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176397:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176397",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:2c9fd9aa070e559f5b71c04a01d7b61f72868f9bc94ea7a03a8a9fc96aae226e",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176427:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176427",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:5f1b82f13f86002fd54133f438ce862169cff261d371627945cd287448b700a0",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176428:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176428",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:d873d0337d2c1c2f6ec1e548836cb8d7f6d45e11f80a0af55bb7b58f3a838c24",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176452:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176452",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:cd6d380bfd4d86d840b4edf042ee77a5fa9e4426d2c0d850ae84a1dd3085a90f",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176492:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176492",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:86a3106ba53950420f7ebd5aef52959efb86001587d9615f29829431cf00be2e",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176495:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176495",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:d59b0d2883aee525a4c0cf326bb7c23d5aac39536aad154ea8c29a10df93ca8b",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176503:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176503",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:2fc40d857b5faa7ea3157aeba1fb60ceab6ef994249a2de3963b0f5db1dde5a6",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176530:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176530",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:c61e18ee470a1cf5f7a19f45dbfb698a173d0dedeea62122ee5e6f3e82a60906",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176571:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176571",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:9ea85dd23baf6a601f96088fa4a86aef081cb9a42fd496dc0881d2f8417ad8fc",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176579:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176579",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:5d2851cb8ffc1131661dc0a795f3a6650756196f99d51f0b99c26ba82ea735cc",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176694:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176694",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:9a2862d94d14024543588e1b328985381f2a4d52c56e2e00b148925aa6a82502",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176727:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176727",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:167099057c2a424f40e9bec8a754e6c19c28130a5f50244248969c4957019ab7",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176781:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176781",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:56772717230b4b7224fa5a26f0c38e9b1a905f64107aeb0e2a296725d5605776",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-176974:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-176974",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:57287ce0311a8a8ec6a0fd6486c6cde13dfbe309e008d2caacf23e3e12384be9",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177026:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177026",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:b44967375f9afd34f50e878e16169e5e0edfe312eca484eba28fb8cc44701c62",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177313:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177313",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:834c71be7239677ee93ed03e2d24e05c52afbf28a5d18c35891c74229942482d",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177327:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177327",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:37075ed900257688c44dc6df026117f3c5861b81f530777dabf0bc57a7e49e9b",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177448:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177448",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:1c12f8634b7c1c4bc759cb3ad8ac9e1ea6500d3c0ec419aaeafddda38ae89bb5",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177610:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177610",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:2cacd37a47c388a7bd9c6a3dd941d0ee692cd32ca5800d14c0af9f2951888404",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177705:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177705",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:137abc1441f64bcf38a427e06effaea0b7da2c5c9f408f70d9a7e4576c005241",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177721:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177721",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:822404df777ca40bbf3a7541048d2b7af82f1e113a10471b3d7667e6afcef625",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177966:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177966",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:d8f9bde700546c6d81ad134e7a131a056791e07426622899f8f8af0ed9171b26",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-177969:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-177969",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:e730441121893d34f253c438a73effe620f898ead0605488cbf0385216f7a735",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178073:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178073",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:35d8a999dc3829a489019262520c83bf453477c64bfaba5f9511859877d8d267",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178083:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178083",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:f4bebe3ebf6f8f8e1f202d9836670b6438eefe76fece87fcbb253582d20ec6c6",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178098:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178098",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:43523a86e2f84b9186f5ef0b4434198400c596e7bff7ad14f95c3d97fc13675e",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178101:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178101",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:8a7ae07a53031b981d32db2af76c103e4b6ca824ba9034e491e018241157fe09",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178162:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178162",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:412a2dcfcc2526e14be687f5446d482421635e5a42c3c486fcb7600ad17cbfe6",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178253:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178253",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:fcbbea9369f5b191103a0d6bec79f63d0537518634fc126c9476cd8b7f80f334",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178335:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178335",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:94ea6aabaa6e2c9dce27ba89c20ed63d4c46b7c078cb82cd83ef850d29540466",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178526:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178526",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:596b7cab835b61e7a5c3f654268ae4b86275961089b4931ae72f29fcbe584a01",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178550:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178550",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:3073618eba25537c5ca252506194782fcf90b3a4f3c7d84a30722574ab3a665a",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178680:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178680",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:67f51b75299eb01a676e2d8d67510544121660bb159af9d3afbcc730abccf971",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178744:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178744",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:cfc3f33cf644ea064d513ba8ed4432d3a6c79376ac8a81ec2d60db728496ee54",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178817:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178817",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:5d67e0faf621add74943be000b888f61b32d1f88dc6b89660c1dc5cee2a21fbf",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178910:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178910",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:c13987eccec0953d885b1f37a711e608e9c16bdbef46237f51168b84607f75e0",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178954:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178954",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:95b06f978ab76f2146755206a018117e989bc057d9c2dff23b5b49322537fa6e",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-178981:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-178981",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:0f33a4c365faaa0af5e0242ee0951241965ec8a78f50d6bcb0f180286f05a93b",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179044:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179044",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:06556b96ad878c25919e9dde9118ac95a75d05e363714bfe093112ba8fd80d33",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179100:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179100",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:8094e0a875728a94180166920d679cd810bfb2de754bcc96ff97ed89dfc4e06d",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179132:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179132",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:aee2ec283cfbf547f3405bddefcadfecf1331df1655e5aed28ea8bf74a81f089",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179163:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179163",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:dc2c3013d482d76f5eed9860750270073d8c8d6a1c81a4b2fdc11152b2b6f723",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179193:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179193",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:c3d17edcbea70c07344740aaaa7cb0497adffa3f3e8f82ac53fefe6d8e2bc399",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179210:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179210",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:8240fdcd75ce69cfb165c4e9d1e9e86b07d20caee863425628b172a097ba0ce0",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179515:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179515",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:1d616c4b417307db5e8881d72c2b7627a7d640760053ec1c926636b201084707",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179661:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179661",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:5c15c9f625f47b37e04c4702061927212a3b166ea8c8d84796f910d9fe1b39d0",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179736:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179736",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:f82226546d287ed26a8fedeadec431c09a16060c20a201e08806a31e2e158b60",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-179760:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-179760",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:a1379ec14c9a42effc61aad5ff0ee14e53c30abe97c1d8649cede0a24fafd470",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-180001:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-180001",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:716c80f3be0cb632c96db168c045651d98dbdd3cd752ffdecefaabbccbe76fcd",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-180026:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-180026",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:fc997523fd314b7466967e3ea71f2c5d26436afd31d0fcbca225a9245dba9293",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/flutter__flutter-180066:v2026-07-15-dart-funnel-repair",
+    "instance_id": "flutter__flutter-180066",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:a2bb556a0b6035ef4deb67eeae35075b20174aa002ece2f8f48c5ad1267583ba",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/basedhardware__omi-6275:v2026-07-15-dart-funnel-repair",
+    "instance_id": "basedhardware__omi-6275",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:1cd52ef237d352096eaf076c180f5a96db9eacb14fdd8f812d2f59a99a34b4ff",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/basedhardware__omi-8394:v2026-07-15-dart-funnel-repair",
+    "instance_id": "basedhardware__omi-8394",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:8760c5bfee206826b25e7e58f7f63b67047688ea90f649d6efd3483eaec6906a",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/cfug__dio-2452:v2026-07-15-dart-funnel-repair",
+    "instance_id": "cfug__dio-2452",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:9131a5199b1d056dd7a1de2a65413b1e679065bc19ff1b86f83c09764d6acfa7",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/cfug__dio-2464:v2026-07-15-dart-funnel-repair",
+    "instance_id": "cfug__dio-2464",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:52898a7e859c03d551301451183448011fa20456ee36dd1aeb60b59896e68958",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/cfug__dio-2499:v2026-07-15-dart-funnel-repair",
+    "instance_id": "cfug__dio-2499",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:36197c494310a548dadd703aa1b1cf6ccd953fdea92c750d0e5e6ead2174e7da",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/cfug__dio-2543:v2026-07-15-dart-funnel-repair",
+    "instance_id": "cfug__dio-2543",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:13de44cc1e89426e6f56b78c12daaa4fa26e2bcc0efd69024c8c09f0833187e5",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/felangel__bloc-4562:v2026-07-15-dart-funnel-repair",
+    "instance_id": "felangel__bloc-4562",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  },
+  {
+    "content_digest": "sha256:5cc97be13ef12d611c7e768b471d4aadd222e79711b4a79f5ed949b025651892",
+    "http_status": 200,
+    "image_name": "cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/felangel__bloc-4572:v2026-07-15-dart-funnel-repair",
+    "instance_id": "felangel__bloc-4572",
+    "media_type": "application/vnd.oci.image.manifest.v1+json"
+  }
+]

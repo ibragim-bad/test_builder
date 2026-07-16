@@ -1,0 +1,17 @@
+{
+  "all_candidate_images_verified": true,
+  "exact_partition_validated": true,
+  "final_parser": "parse_log_dart_v3",
+  "operations": {
+    "full": "6c0717e9-62470cbc-270903e8-6351bed2",
+    "retry1": "f1dfb79c-a2c1a61a-270903e8-13d57b7d",
+    "retry2_matterhorn_order": "bd35817e-b2b5d164-270903e8-1e600ad5"
+  },
+  "resolved_by_attempt": {
+    "full": 92,
+    "retry1": 3
+  },
+  "skipped_after_swan": 23,
+  "strict_ev_candidates": 118,
+  "swan_resolved": 95
+}

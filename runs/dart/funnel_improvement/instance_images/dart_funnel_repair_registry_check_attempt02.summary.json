@@ -1,0 +1,10 @@
+{
+  "failed": 2,
+  "failed_ids": [
+    "flutter__flutter-174369",
+    "flutter__flutter-175654"
+  ],
+  "ok": 116,
+  "registry_check": "authenticated OCI manifest GET",
+  "rows": 118
+}

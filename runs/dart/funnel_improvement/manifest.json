@@ -1,0 +1,65 @@
+{
+  "created_at_utc": "2026-07-16T10:33:46Z",
+  "intentionally_excluded_active_streams": [
+    "swe_agent_runs/output/"
+  ],
+  "run": "dart/funnel_improvement",
+  "stable_artifacts": {
+    "camera_ready/dart_funnel_repair_license_evidence.json": {
+      "bytes": 30850,
+      "sha256": "239513174ac750dd3bc7909a564a03f1a897e5ae5003d29a99c8cf0bde7b1a26"
+    },
+    "camera_ready/dart_funnel_repair_public_schema_validation.json": {
+      "bytes": 247,
+      "sha256": "70b0fe728995447ee2c2781706b569130ebebf52816541a322e8886cf85d3c3e"
+    },
+    "execution_validation/dart_funnel_strict_repaired_threshold_118.ev_provenance.json": {
+      "bytes": 1081896,
+      "sha256": "ee44b1ec366eb94f18835f095285a483acb14cc23897db7a19791ebc7202d829"
+    },
+    "execution_validation/dart_funnel_strict_repaired_threshold_118.json": {
+      "bytes": 2895500,
+      "sha256": "ef39b4f6975aebaabdeef5ef48a4ebdb97596908af73a32a67e38c6133188893"
+    },
+    "final/dart_funnel_repair_camera_ready.json": {
+      "bytes": 2145941,
+      "sha256": "c15b6623212e97f11588f63f882895f12864393d341d72f59237d9ff80866852"
+    },
+    "final/dart_funnel_repair_camera_ready.summary.json": {
+      "bytes": 1157,
+      "sha256": "fffd613b14a02927495778235dc59cf4338568d2606a81d37721beedc408fe5b"
+    },
+    "instance_images/dart_funnel_repair_registry_check.json": {
+      "bytes": 44165,
+      "sha256": "24761fead34dbdf149b7cf6d207a09f37367f4989fe91372ffbb5e6cc6d08349"
+    },
+    "swan_validation/dart_funnel_repair_swan_final.summary.json": {
+      "bytes": 462,
+      "sha256": "c0e9335babc6b8004325d81ea950e8a2eeede476880413bc1664c1a14e81e96b"
+    },
+    "swan_validation/dart_funnel_repair_swan_final_resolved.json": {
+      "bytes": 3197698,
+      "sha256": "c9e4033bd2d8cc22aa1fcc2460308a5b9da2f61ea4896bd5bdd98725acdb7713"
+    },
+    "swan_validation/dart_funnel_repair_swan_final_skipped.json": {
+      "bytes": 513077,
+      "sha256": "db695d788e0b67afa0079ac2196009903f0521765b97bdd26ad2eca4552784b8"
+    },
+    "swe_agent_runs/dart_funnel7_interfaced.json": {
+      "bytes": 242047,
+      "sha256": "0b8834dddebe318fc670ad3f9a7c5cb1ee73ffc50b11cadda49acb5fed3175b6"
+    },
+    "swe_agent_runs/dart_funnel95_dataset_split.summary.json": {
+      "bytes": 1538,
+      "sha256": "41d42c87cdcf4ab0befdf207163eb5d6e760f56d26deed56d236912322465aae"
+    },
+    "swe_agent_runs/dart_funnel95_non_interfaced.json": {
+      "bytes": 2468643,
+      "sha256": "afefd422e4bfdbd5b4c60a4940965d64931a09a6d601eeacd1d72c3b733e5c57"
+    },
+    "swe_agent_runs/qwen_launches.json": {
+      "bytes": 1464,
+      "sha256": "412fb0bb1c76accdc37811da22e90ec3fb576bb4acbeae1252f24cdbf5f998a9"
+    }
+  }
+}

@@ -1,0 +1,206 @@
+[
+  {
+    "instance_id": "flame-engine__flame-3910",
+    "reason": "already_camera_ready_preexisting_ev_pass"
+  },
+  {
+    "instance_id": "flame-engine__flame-3901",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flame-engine__flame-3891",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flame-engine__flame-3842",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flame-engine__flame-3830",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__packages-11657",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__packages-11519",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__packages-11454",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__packages-11353",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__packages-11108",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__packages-11027",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__packages-10847",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter-bounty-hunters__super_editor-2996",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__devtools-9793",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__genui-866",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__genui-773",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__devtools-9635",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "zulip__zulip-flutter-2288",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "go-vikunja__app-282",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "firebase__flutterfire-18354",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "fujidaiti__smooth_sheets-515",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "zulip__zulip-flutter-2164",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "firebase__flutterfire-18312",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "doonfrs__trina_grid-352",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "firebase__flutterfire-18076",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__packages-9968",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__genui-603",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__genui-366",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__genui-272",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__genui-265",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "flutter__genui-241",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "getsentry__sentry-dart-3309",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "getsentry__sentry-dart-3257",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "zulip__zulip-flutter-1853",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "dart-lang__ai-308",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "werner-scholtz__kalender-246",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "doonfrs__trina_grid-110",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "medz__oref-32",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "mostrop2p__mobile-610",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "windows7lake__flutter_video_caching-47",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "j6k4m8__coppelia-107",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "j6k4m8__coppelia-70",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "grafana__faro-flutter-sdk-263",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "grafana__faro-flutter-sdk-161",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "grafana__faro-flutter-sdk-141",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "grafana__faro-flutter-sdk-139",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "yoursshlabs__yourssh-73",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "grafana__faro-flutter-sdk-134",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "grafana__faro-flutter-sdk-117",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "umasagashi__umacapture-93",
+    "reason": "historic_strict_ev_pass"
+  },
+  {
+    "instance_id": "hpi-studyu__studyu-823",
+    "reason": "historic_strict_ev_pass"
+  }
+]
