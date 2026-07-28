@@ -10,8 +10,8 @@ and keeps only rows that satisfy the following constraints:
   * test_patch changes at least --min-test-files supported test files
   * patch does not add inline tests inside non-test source files
   * patch adds at least --min-added-lines lines
-  * len(patch) < 100000
-  * len(test_patch) < 100000
+  * target-language source-file sections in patch total < 100000 characters
+  * len(test_patch) is below --max-test-patch-len when that limit is enabled
   * len(problem_statement) < 100000
 
 Usage:
@@ -261,6 +261,15 @@ def parse_args() -> argparse.Namespace:
         default=5,
         help="Minimum number of added lines in patch (default: 5). Use 0 to disable.",
     )
+    parser.add_argument(
+        "--max-test-patch-len",
+        type=int,
+        default=MAX_TEST_PATCH_LEN,
+        help=(
+            "Maximum test_patch length in characters (default: 100000). "
+            "Use 0 to disable."
+        ),
+    )
     args = parser.parse_args()
     if args.min_source_files < 0:
         raise SystemExit("--min-source-files must be >= 0.")
@@ -268,6 +277,8 @@ def parse_args() -> argparse.Namespace:
         raise SystemExit("--min-test-files must be >= 0.")
     if args.min_added_lines < 0:
         raise SystemExit("--min-added-lines must be >= 0.")
+    if args.max_test_patch_len < 0:
+        raise SystemExit("--max-test-patch-len must be >= 0.")
     return args
 
 
@@ -334,6 +345,34 @@ def count_supported_source_files(patch_text: str, source_suffixes: Set[str]) -> 
     )
 
 
+def count_supported_source_patch_chars(
+    patch_text: str, source_suffixes: Set[str]
+) -> int:
+    """Count diff characters belonging to target-language source files."""
+    total = 0
+    current_is_supported = False
+
+    for raw_line in patch_text.splitlines(keepends=True):
+        diff_match = DIFF_GIT_PATTERN.match(raw_line.rstrip("\r\n"))
+        if diff_match:
+            current_path = normalize_diff_path(diff_match.group(2))
+            current_is_supported = is_supported_source_file(
+                current_path, source_suffixes
+            )
+        else:
+            plus_match = PLUS_FILE_PATTERN.match(raw_line.rstrip("\r\n"))
+            if plus_match:
+                current_path = normalize_diff_path(plus_match.group(1))
+                current_is_supported = is_supported_source_file(
+                    current_path, source_suffixes
+                )
+
+        if current_is_supported:
+            total += len(raw_line)
+
+    return total
+
+
 def is_test_path(path: str) -> bool:
     return bool(TEST_PATH_PATTERN.search(path))
 
@@ -393,7 +432,9 @@ def write_json(path: Path, payload: Any) -> None:
     )
 
 
-def build_index_record(record: Dict[str, Any]) -> Dict[str, Any]:
+def build_index_record(
+    record: Dict[str, Any], source_suffixes: Set[str]
+) -> Dict[str, Any]:
     patch = record.get("patch") or ""
     test_patch = record.get("test_patch") or ""
     return {
@@ -406,6 +447,9 @@ def build_index_record(record: Dict[str, Any]) -> Dict[str, Any]:
         "created_at": record.get("created_at"),
         "title": first_line(record.get("problem_statement")),
         "patch_chars": len(patch),
+        "target_source_patch_chars": count_supported_source_patch_chars(
+            patch, source_suffixes
+        ),
         "test_patch_chars": len(test_patch),
         "num_modified_files": (record.get("meta") or {}).get("num_modified_files"),
         "added_source_lines": count_added_lines(patch),
@@ -513,6 +557,7 @@ def filter_rejection_reason(
     min_test_files: int,
     min_added_lines: int,
     source_suffixes: Set[str],
+    max_test_patch_len: int = MAX_TEST_PATCH_LEN,
 ) -> Optional[str]:
     meta = record.get("meta") or {}
     num_modified = coerce_num_modified(meta)
@@ -521,9 +566,9 @@ def filter_rejection_reason(
     patch = record.get("patch") or ""
     test_patch = record.get("test_patch") or ""
     problem_statement = record.get("problem_statement") or ""
-    if len(patch) >= MAX_PATCH_LEN:
+    if count_supported_source_patch_chars(patch, source_suffixes) >= MAX_PATCH_LEN:
         return "patch_size"
-    if len(test_patch) >= MAX_TEST_PATCH_LEN:
+    if max_test_patch_len and len(test_patch) >= max_test_patch_len:
         return "test_patch_size"
     if len(problem_statement) >= MAX_PROBLEM_LEN:
         return "problem_size"
@@ -592,6 +637,7 @@ def main() -> None:
                 args.min_test_files,
                 args.min_added_lines,
                 source_suffixes,
+                args.max_test_patch_len,
             )
             if rejection_reason is not None:
                 skipped += 1
@@ -606,7 +652,7 @@ def main() -> None:
                     skipped_min_added_lines += 1
                 continue
             out_file.write(json.dumps(record, ensure_ascii=False) + "\n")
-            index_records.append(build_index_record(record))
+            index_records.append(build_index_record(record, source_suffixes))
             kept += 1
 
     if args.index_file:
@@ -626,7 +672,8 @@ def main() -> None:
                 "filters": {
                     "max_files": MAX_FILES,
                     "max_patch_len": MAX_PATCH_LEN,
-                    "max_test_patch_len": MAX_TEST_PATCH_LEN,
+                    "patch_size_basis": "target_language_source_diff_characters",
+                    "max_test_patch_len": args.max_test_patch_len,
                     "max_problem_len": MAX_PROBLEM_LEN,
                     "min_source_files": args.min_source_files,
                     "min_test_files": args.min_test_files,
