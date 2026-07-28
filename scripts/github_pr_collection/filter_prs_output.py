@@ -10,7 +10,7 @@ and keeps only rows that satisfy the following constraints:
   * test_patch changes at least --min-test-files supported test files
   * patch does not add inline tests inside non-test source files
   * patch adds at least --min-added-lines lines
-  * target-language source-file sections in patch total < 100000 characters
+  * recognized code-file sections in patch total < 100000 characters
   * len(test_patch) is below --max-test-patch-len when that limit is enabled
   * len(problem_statement) < 100000
 
@@ -65,6 +65,79 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".pm",
     ".psgi",
     ".t",
+}
+# Patch-size accounting is intentionally broader than row qualification. A row
+# selected for Clojure must still change Clojure source and tests, but code in
+# any language contributes to the shared patch-size limit. Data, configuration,
+# documentation, lock, and binary formats are deliberately absent.
+CODE_SOURCE_SUFFIXES = SUPPORTED_SOURCE_SUFFIXES | {
+    ".asm",
+    ".awk",
+    ".bash",
+    ".bb",
+    ".c",
+    ".cc",
+    ".cjs",
+    ".cl",
+    ".cljd",
+    ".coffee",
+    ".cpp",
+    ".cql",
+    ".cs",
+    ".css",
+    ".cxx",
+    ".el",
+    ".elm",
+    ".erl",
+    ".fish",
+    ".fs",
+    ".fsh",
+    ".fsx",
+    ".gql",
+    ".gradle",
+    ".graphql",
+    ".groovy",
+    ".h",
+    ".hh",
+    ".hpp",
+    ".hrl",
+    ".hs",
+    ".htm",
+    ".html",
+    ".hxx",
+    ".js",
+    ".jq",
+    ".jsx",
+    ".lisp",
+    ".lhs",
+    ".mjs",
+    ".ml",
+    ".mli",
+    ".nim",
+    ".nu",
+    ".pas",
+    ".php",
+    ".proto",
+    ".ps1",
+    ".raku",
+    ".rb",
+    ".rkt",
+    ".s",
+    ".sass",
+    ".sc",
+    ".scm",
+    ".scss",
+    ".sh",
+    ".sol",
+    ".sql",
+    ".ss",
+    ".svelte",
+    ".swift",
+    ".tcl",
+    ".thrift",
+    ".vue",
+    ".zig",
+    ".zsh",
 }
 LANGUAGE_SOURCE_SUFFIXES = {
     "clojure": {".clj", ".cljs", ".cljc"},
@@ -359,7 +432,7 @@ def count_supported_source_files(patch_text: str, source_suffixes: Set[str]) -> 
 def count_supported_source_patch_chars(
     patch_text: str, source_suffixes: Set[str]
 ) -> int:
-    """Count diff characters belonging to target-language source files."""
+    """Count diff characters belonging to files with one of the given suffixes."""
     total = 0
     current_is_supported = False
 
@@ -382,6 +455,11 @@ def count_supported_source_patch_chars(
             total += len(raw_line)
 
     return total
+
+
+def count_code_patch_chars(patch_text: str) -> int:
+    """Count diff characters belonging to recognized code-language files."""
+    return count_supported_source_patch_chars(patch_text, CODE_SOURCE_SUFFIXES)
 
 
 def is_test_path(path: str) -> bool:
@@ -458,6 +536,7 @@ def build_index_record(
         "created_at": record.get("created_at"),
         "title": first_line(record.get("problem_statement")),
         "patch_chars": len(patch),
+        "code_patch_chars": count_code_patch_chars(patch),
         "target_source_patch_chars": count_supported_source_patch_chars(
             patch, source_suffixes
         ),
@@ -578,7 +657,7 @@ def filter_rejection_reason(
     patch = record.get("patch") or ""
     test_patch = record.get("test_patch") or ""
     problem_statement = record.get("problem_statement") or ""
-    if count_supported_source_patch_chars(patch, source_suffixes) >= MAX_PATCH_LEN:
+    if count_code_patch_chars(patch) >= MAX_PATCH_LEN:
         return "patch_size"
     if max_test_patch_len and len(test_patch) >= max_test_patch_len:
         return "test_patch_size"
@@ -685,12 +764,13 @@ def main() -> None:
                 "filters": {
                     "max_files": args.max_files,
                     "max_patch_len": MAX_PATCH_LEN,
-                    "patch_size_basis": "target_language_source_diff_characters",
+                    "patch_size_basis": "all_recognized_code_diff_characters",
                     "max_test_patch_len": args.max_test_patch_len,
                     "max_problem_len": MAX_PROBLEM_LEN,
                     "min_source_files": args.min_source_files,
                     "min_test_files": args.min_test_files,
                     "min_added_lines": args.min_added_lines,
+                    "code_source_suffixes": sorted(CODE_SOURCE_SUFFIXES),
                     "supported_source_suffixes": sorted(SUPPORTED_SOURCE_SUFFIXES),
                     "active_source_suffixes": sorted(source_suffixes),
                 },
