@@ -1,8 +1,0 @@
-{
-  "rows": 118,
-  "status_counts": {
-    "exact": 118
-  },
-  "parser": "parse_log_dart_v3",
-  "all_expected_strict_EV_passes_parse_as_passed": true
-}

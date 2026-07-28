@@ -1,6 +1,0 @@
-vars:
-  tasks: /root/test_builder/runs/dart/funnel_improvement/instance_images/dart_funnel_repair_candidates_for_image_build.json
-engine:
-  targets:
-    - repository: cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/
-      tag: v2026-07-15-dart-funnel-repair
