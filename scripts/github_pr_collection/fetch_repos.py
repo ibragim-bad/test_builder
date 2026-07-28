@@ -83,7 +83,18 @@ def parse_args() -> argparse.Namespace:
         "--days-back",
         type=int,
         default=DEFAULT_DAYS_BACK,
-        help=f"Require activity within the last N days (default: {DEFAULT_DAYS_BACK}).",
+        help=(
+            "Require activity within the last N days when --pushed-since is not set "
+            f"(default: {DEFAULT_DAYS_BACK})."
+        ),
+    )
+    parser.add_argument(
+        "--pushed-since",
+        help="Require repository activity on or after this date (YYYY-MM-DD).",
+    )
+    parser.add_argument(
+        "--pushed-before",
+        help="Require repository activity before this date (YYYY-MM-DD).",
     )
     parser.add_argument(
         "--created-after",
@@ -100,11 +111,16 @@ def parse_args() -> argparse.Namespace:
         help="Where to write the repo list (default derived from language + min stars).",
     )
     args = parser.parse_args()
-    if args.created_after:
+    for option in ("created_after", "pushed_since", "pushed_before"):
+        value = getattr(args, option)
+        if not value:
+            continue
         try:
-            datetime.strptime(args.created_after, "%Y-%m-%d")
+            datetime.strptime(value, "%Y-%m-%d")
         except ValueError as exc:
-            raise SystemExit("--created-after must be in YYYY-MM-DD format.") from exc
+            raise SystemExit(f"--{option.replace('_', '-')} must be in YYYY-MM-DD format.") from exc
+    if args.pushed_since and args.pushed_before and args.pushed_since >= args.pushed_before:
+        raise SystemExit("--pushed-since must be earlier than --pushed-before.")
     return args
 
 
@@ -118,14 +134,29 @@ def load_token(env_var: str) -> str:
 
 
 def build_search_query(
-    language: str, min_stars: int, days_back: int, created_after: Optional[str]
+    language: str,
+    min_stars: int,
+    days_back: int,
+    created_after: Optional[str],
+    pushed_since: Optional[str] = None,
+    pushed_before: Optional[str] = None,
 ) -> str:
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days_back)
-    cutoff_str = cutoff.strftime("%Y-%m-%d")
+    cutoff_str = pushed_since
+    if cutoff_str is None:
+        cutoff = datetime.now(timezone.utc) - timedelta(days=days_back)
+        cutoff_str = cutoff.strftime("%Y-%m-%d")
     # "push" activity covers commits, releases, merges, etc.
     created_filter = f" created:>{created_after}" if created_after else ""
+    if pushed_before:
+        # GitHub repository search accepts one pushed qualifier. Multiple
+        # relational pushed qualifiers are not combined as an intersection, so
+        # express the exclusive upper bound as a single inclusive date range.
+        end_date = datetime.strptime(pushed_before, "%Y-%m-%d") - timedelta(days=1)
+        pushed_filter = f"pushed:{cutoff_str}..{end_date.strftime('%Y-%m-%d')}"
+    else:
+        pushed_filter = f"pushed:>={cutoff_str}"
     return (
-        f"language:{language} stars:>{min_stars} pushed:>={cutoff_str}{created_filter} "
+        f"language:{language} stars:>={min_stars} {pushed_filter}{created_filter} "
         "sort:stars-desc"
     )
 
@@ -197,7 +228,12 @@ def main() -> None:
     args = parse_args()
     token = load_token(args.token_env)
     search_query = build_search_query(
-        args.language, args.min_stars, args.days_back, args.created_after
+        args.language,
+        args.min_stars,
+        args.days_back,
+        args.created_after,
+        args.pushed_since,
+        args.pushed_before,
     )
     repos = fetch_repositories(token, search_query, args.page_size)
     output_path = args.output or f"{args.language.lower().replace(' ', '_')}_repos_{args.min_stars}_stars.txt"
