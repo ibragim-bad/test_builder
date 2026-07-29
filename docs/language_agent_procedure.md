@@ -29,8 +29,7 @@ Intermediate artifacts must also remain under `runs/LANGUAGE_NAME/`, organized r
 runs/LANGUAGE_NAME/collection/
 runs/LANGUAGE_NAME/annotation/
 runs/LANGUAGE_NAME/base_image/
-runs/LANGUAGE_NAME/installer_descriptors/
-runs/LANGUAGE_NAME/installer_one_per_repo/
+runs/LANGUAGE_NAME/test_contract_audit/
 runs/LANGUAGE_NAME/execution_validation/
 runs/LANGUAGE_NAME/instance_images/
 runs/LANGUAGE_NAME/swan_validation/
@@ -78,7 +77,7 @@ Parallel language agents may write to the same two repositories:
 
 Agents must lock a repository before editing shared files in it. Agents do not need the repo-wide lock for language-local writes under their own `runs/LANGUAGE_NAME/` directory, but they must lock before changing shared scripts, prompts, configs, base Dockerfiles, docs, or `/papyrax` files.
 
-Use short locks. Do not hold a repo lock while waiting for long GitHub, installer, YT, image-build, or SWAN jobs. Start the job, write its language-local logs, and release any shared repo lock before waiting.
+Use short locks. Do not hold a repo lock while waiting for long GitHub, auditor, YT, image-build, or SWAN jobs. Start the job, write its language-local logs, and release any shared repo lock before waiting.
 
 ### Lock Directory
 
@@ -276,13 +275,13 @@ unlock_repo papyrax
 
 - Use core workflow scripts for core workflow steps. Run-local helper scripts are acceptable for sanity checks, summaries, joins, and language/tranche-specific bookkeeping. If a core step requires ad-hoc logic, update the core script under lock, test it, log the change, and rerun through the core script.
 - Do not manually augment final buckets. Manual bucket augmentation is diagnostic-only. Final inclusion requires automatic non-empty `FAIL_TO_PASS` and empty `PASS_TO_FAIL` from execution validation.
-- Annotation/category filtering should happen before installer work so installer/validation compute is not spent on semantically rejected rows.
+- Annotation/category filtering should happen before audit work so audit/validation compute is not spent on semantically rejected rows.
 - Use the maintained annotation policy from `ANNOTATION_PIPELINE.md`: response sidecars, resumability, interface validation, meta schema validation, retry errors/schema failures through the core script, and clean filtering by interface `ok` plus category `A` unless the coordinator chooses another rule.
 - Keep language runtimes and common test tooling in a versioned base image. Keep project-specific dependencies in `install_config.install`.
-- Do not ask the installer agent to install language runtimes if the runtime belongs in the base image.
-- Use one shared installer/validation base image per language unless there is a documented reason to split them. Avoid a separate target-base-image concept unless the core workflow explicitly requires it.
+- Do not ask the test-contract auditor to install language runtimes if the runtime belongs in the base image.
+- Use one shared audit/validation base image per language unless there is a documented reason to split them. Avoid a separate target-base-image concept unless the core workflow explicitly requires it.
 - Never overwrite `latest` base image tags for benchmark work. Build and reference versioned tags.
-- Treat rows unfinished after 90 minutes in the installer agent as failed for that pass.
+- Treat rows unfinished after 90 minutes in the test-contract auditor as failed for that pass.
 - For YT execution validation, run large queued batches and tune live parallelism separately. If progress stalls with a small slow tail, use `yt.complete_operation(OP_ID)` rather than `yt.abort_operation(OP_ID)`. `complete_operation` aborts pending/running jobs but preserves committed output from finished jobs; `abort_operation` can leave the destination `stdout` table empty.
 - Preserve unrelated dirty worktree changes. Do not revert another agent's files or user changes.
 - Use lowercase Docker-compatible `instance_id`/image tags before validation/image build. If the source slug contains uppercase characters, normalize consistently before execution validation and propagate the normalized ID to the final artifact.
@@ -308,8 +307,7 @@ mkdir -p \
   "$RUN/collection" \
   "$RUN/annotation" \
   "$RUN/base_image" \
-  "$RUN/installer_descriptors" \
-  "$RUN/installer_one_per_repo" \
+  "$RUN/test_contract_audit" \
   "$RUN/execution_validation" \
   "$RUN/instance_images" \
   "$RUN/swan_validation" \
@@ -452,14 +450,14 @@ language == LANGUAGE_DISPLAY
 
 ## Phase 4: Base Image
 
-Before installer work, confirm a compatible versioned base image exists for the language.
+Before audit work, confirm a compatible versioned base image exists for the language.
 
 Checklist:
 
 - Contains the language runtime(s) needed by typical repos.
 - Contains common package manager/test tooling for the language.
 - Contains Python/Node/build tools if the ecosystem commonly needs them.
-- Can run the installer agent itself.
+- Can run the test-contract auditor itself.
 - Is tagged with a versioned tag, not only `latest`.
 - Is reachable from the MAN registry used by YT image builds.
 
@@ -479,80 +477,131 @@ If the base image does not exist or is insufficient:
 
 Do not overwrite `latest` for benchmark runs.
 
-## Phase 5: Descriptor Conversion
+## Phase 5: Test-Contract Audit Input
 
-Use `/papyrax/tools/agent/convert_rebench_tasks_to_ci.py` as the canonical descriptor path.
+The auditor consumes raw SWE-rebench JSON or JSONL rows. Materialize the clean
+annotation subset selected in Phase 3 under
+`$RUN/test_contract_audit/input.json`. Each row must contain:
+
+```json
+{
+  "instance_id": "optional-stable-id",
+  "repo": "owner/repository",
+  "base_commit": "0123456789abcdef0123456789abcdef01234567",
+  "problem_statement": "Original GitHub issue text",
+  "test_patch": "diff --git ...",
+  "patch": "diff --git ..."
+}
+```
+
+`instance_id` is optional and is generated deterministically when absent. Keep
+the source `instance_id` whenever one exists so downstream joins remain stable.
+The other five fields are required. `problem_statement` is the GitHub issue
+taken as-is, `test_patch` is the proposed test change, and `patch` is the
+immutable reference solution.
+
+The input may retain other annotation and source fields; the auditor ignores
+them, while extraction preserves them in the output rows. Validate before
+launch that every selected row has the required non-empty fields, a hexadecimal
+base commit, a GitHub `owner/repository` slug, a unique `instance_id`, the
+expected language and annotation status, and the coordinator-approved metadata
+code.
+
+## Phase 6: Test-Contract Auditor
+
+Run the auditor once for every selected task. Do not select one representative
+row per repository or fan out repository-level configs: tests, issue text, and
+installation requirements are audited per task.
 
 ```bash
 cd /papyrax
-python tools/agent/convert_rebench_tasks_to_ci.py \
-  --input-path "$RUN/annotation/${LANGUAGE_NAME}_issue_pool_with_tests.with_interfaces_and_meta.jsonl" \
-  --output-path "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_ci.json" \
-  --instances-output "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_instances.json" \
-  --summary-output "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_descriptors.summary.json" \
-  --language "$LANGUAGE_DISPLAY" \
-  --filter-language "$LANGUAGE_DISPLAY" \
-  --require-interface-status ok \
-  --require-code A \
-  --base-image <versioned_language_base_image> \
-  --limit 0
+python tools/agent/run.py \
+  -c configs/agent/swelike_proxy_benchmark_auditor.yaml \
+  --custom-issue-path "$RUN/test_contract_audit/input.json" \
+  -o vars.base_image="$LANGUAGE_BASE_IMAGE" \
+  -o vars.runner.trajectories_path="$RUN/test_contract_audit/trajectories"
 ```
 
-If the converter lacks the language profile, lock `/papyrax`, add language support, run syntax/lint checks, log the change, and rerun conversion. Descriptor prompts must not leak assumptions from another language, such as Python/pytest wording in non-Python descriptors.
+Add the approved model/provider override for the run and pass authentication
+through environment variables. Never write API or registry tokens into a YAML
+file, command log, trajectory, or launch script. Set `LANGUAGE_BASE_IMAGE` to
+the versioned image verified in Phase 4.
 
-## Phase 6: Installer Agent
+For each row, the runner starts a pod, clones the repository, and checks out the
+requested base commit before the agent begins. The agent must then:
 
-Run the installer on one representative row per repository to collect repo-level
-install configs faster. The selector chooses the row with the newest matching
-instance `created_at` value for each repository; if a repository has no parseable
-`created_at` values, it falls back to input order for deterministic compatibility.
+1. Inspect repository documentation, manifests, build files, test guidance, and
+   CI; install all project dependencies needed to run the tests; and record the
+   successful install and build commands.
+2. Verify the environment by running real existing tests successfully at the
+   base commit.
+3. Apply the supplied test patch and run its target tests. At least one target
+   test must fail because the requested behavior is absent. Collection errors,
+   missing dependencies, invalid tests, timeouts, and unrelated failures do not
+   satisfy this requirement.
+4. Apply the immutable reference solution and rerun the identical target-test
+   command. Every target test must pass.
+5. Compare the issue with the tests and repository conventions. The tests must
+   accept any valid solution, must not impose an arbitrary hidden contract, and
+   may test behavior not stated in the issue only when it follows an established
+   ecosystem convention or a documented/evident repository-local convention.
+   They must rigorously cover justified boundaries, corner cases, error paths,
+   and tricky interactions.
+6. Remove or generalize overfitted tests and add justified coverage when needed.
+   After every test edit, repeat both checks: failure without the reference
+   solution and success with it.
+7. Check that the issue does not direct the implementer toward a solution. The
+   issue may only be changed by replacing one or more non-empty original spans
+   with the exact literal `[HIDDEN]`; no other addition, rewrite, reordering, or
+   summarization is allowed.
 
-```bash
-python3 scripts/select_one_descriptor_per_repo.py \
-  --descriptors-input "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_ci.json" \
-  --instances-input "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_instances.json" \
-  --descriptors-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_ci.json" \
-  --instances-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_instances.json" \
-  --mapping-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_mapping.json" \
-  --summary-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_summary.json"
-```
+The agent must not modify production code or the reference patch. A successful
+submission adds exactly these three files at the repository root:
 
-```bash
-cd /papyrax
-env NEBIUS_STUDIO_KEY="$TF_TOKEN" \
-  MAN_REGISTRY_USERNAME=iam \
-  MAN_REGISTRY_TOKEN="$(kubectl get secret man-registry-sa-static-key -o template='{{ .data.password | base64decode }}')" \
-  python tools/agent/run.py \
-    -c configs/agent/swelike_proxy_installer.yaml \
-    --custom-issue-path "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_ci.json" \
-    -o vars.lang=${LANGUAGE_NAME}_rebench_one_per_repo \
-    -o vars.runner.trajectories_path="$RUN/installer_one_per_repo/trajectories"
-```
+- `install_config.json`, containing exactly `install`, `build`, and `test_cmd`;
+- `test_patch.patch`, containing the finalized tests and test support as a clean
+  Git patch against the base commit;
+- `issue_description.md`, containing the original issue with only permitted
+  `[HIDDEN]` omissions.
 
-Installer policies:
+Audit-run policies:
 
 - Unfinished after 90 minutes means failed for the current pass.
 - Extract only clean `submit` trajectories.
 - Deduplicate retries by instance, preferring the highest clean retry.
-- Missing repo-level config means rows from that repo are skipped unless rerun/repaired.
-- Treat LLM-backed installer quota/rate errors separately from YT validation capacity. Nebius/OpenAI-compatible APIs may surface request-per-minute or token-per-minute throttling as a misleading `tokens quota` message. If some installer trajectories contain real model completions before 429s, assume a rate/concurrency limit first: lower installer concurrency, add backoff, and preserve clean `submit` trajectories. Do not carry that low concurrency cap over to YT-only EV/image/SWAN jobs.
+- Missing or invalid audit output means that task is skipped unless rerun and
+  repaired.
+- Treat LLM quota/rate errors separately from YT validation capacity.
+  OpenAI-compatible APIs may surface request-per-minute or token-per-minute
+  throttling as a misleading `tokens quota` message. If trajectories contain
+  real model completions before 429s, lower auditor concurrency, add backoff,
+  and preserve clean submissions. Do not carry that concurrency cap over to
+  YT-only EV, image, or SWAN jobs.
 
-Extraction:
+Extract and validate the audit outputs:
 
 ```bash
 cd /papyrax
 python tools/agent/extract_install_config.py \
-  --instances-json "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_instances.json" \
-  --trajectories-path "$RUN/installer_one_per_repo/trajectories" \
+  --instances-json "$RUN/test_contract_audit/input.json" \
+  --trajectories-path "$RUN/test_contract_audit/trajectories" \
   --require-exit-reason submit \
   --dedupe-by-instance \
-  --summary-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_generated.summary.json" \
-  --output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_generated.json"
+  --require-audit-artifacts \
+  --summary-output "$RUN/test_contract_audit/audited_tasks.summary.json" \
+  --output "$RUN/test_contract_audit/audited_tasks.json"
 ```
 
-## Phase 7: Normalize And Fan Out Install Configs
+Extraction accepts only the exact three-file submission, validates the install
+config and test patch, and verifies that the issue is byte-for-byte identical
+to the original except for valid `[HIDDEN]` omissions. It replaces
+`test_patch` and `problem_statement` with the audited versions and attaches the
+generated `install_config`.
 
-Review generated install configs before validation.
+## Phase 7: Review Audited Install Configs
+
+Review each generated install config before validation. Because the audit is
+per task, no repository-level fan-out step is needed.
 
 Check for:
 
@@ -562,22 +611,21 @@ Check for:
 - Shell-specific syntax needing `bash -lc`.
 - Absolute paths that will not exist in Matterhorn/SWAN.
 - Hidden auth/network dependencies.
-- Broad test suites that take too long or include unrelated integration tests.
+- Broad test commands that take too long or include unrelated integration
+  tests.
 
-Normalize with a language-specific run-local helper when needed, or generalize an existing helper if the rule is reusable. Log all changes and dropped rows.
+Drop invalid rows or rerun their audits. Normalize an install config only when
+the change is mechanical and does not invalidate the agent's verified command;
+otherwise rerun the auditor. Use a language-specific run-local helper when
+needed, or generalize an existing helper if the rule is reusable. Log every
+change and dropped row. Save the reviewed task list as:
 
-Fan out repo-level configs to all rows:
-
-```bash
-python3 scripts/fan_out_lua_repo_install_configs.py \
-  --instances-input "$RUN/installer_descriptors/${LANGUAGE_NAME}_rebench_clean_instances.json" \
-  --repo-configs-input "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_generated.normalized.json" \
-  --mapping-input "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_one_per_repo_mapping.json" \
-  --output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_full_from_repo_configs.normalized.json" \
-  --summary-output "$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_full_from_repo_configs.normalized.summary.json"
+```text
+$RUN/test_contract_audit/audited_tasks.normalized.json
 ```
 
-The existing script name is Lua-specific but the behavior is repo-config fan-out. If another language needs a renamed/generalized script, update it under lock and log the change.
+If no normalization is needed, copy `audited_tasks.json` unchanged to that
+path.
 
 ## Phase 8: Parser Audit
 
@@ -597,7 +645,7 @@ cd /papyrax
 PYTHONPATH=/papyrax python tools/data_processing/build_images.py \
   -c configs/image_building/swerebench_ev.yaml \
   -o vars.lang=${LANGUAGE_NAME}_rebench_full \
-  -o vars.tasks="$RUN/installer_one_per_repo/${LANGUAGE_NAME}_rebench_full_from_repo_configs.normalized.json" \
+  -o vars.tasks="$RUN/test_contract_audit/audited_tasks.normalized.json" \
   render-dockerfiles \
   -o "$RUN/execution_validation/rendered_full"
 ```
@@ -633,7 +681,7 @@ python tools/data_processing/build_images.py \
 Recommended batching policy:
 
 - Prefer large queued EV batches over tiny chunks. Keep enough queued rows to amortize slow repositories.
-- Set YT `resource_limits.user_slots` according to cluster capacity; this is independent of LLM installer concurrency.
+- Set YT `resource_limits.user_slots` according to cluster capacity; this is independent of LLM auditor concurrency.
 - Poll progress at a low rate, for example every 5 minutes for large operations.
 - When the pending queue has drained or throughput collapses to a slow tail, preserve completed rows:
 
@@ -876,11 +924,11 @@ Handoff must include:
 | Unknown/missing license | license filter rejection | Reject by default; do not manually allow unless coordinator says so. |
 | Language extension unsupported | selected rows zero despite raw data | Update `filter_prs_output.py` under lock; rerun core filter. |
 | Annotation schema invalid | meta summary schema issue count | Rerun `annotate_meta.py --retry-errors`; if validator insufficient, update core validator. |
-| Base image lacks runtime/tooling | installer/validation cannot run tests | Build versioned language base; do not push over `latest`. |
-| Installer tries to install runtime | install config includes runtime/package-manager setup that belongs in base | Normalize/drop row; if common need, rebuild base image. |
+| Base image lacks runtime/tooling | auditor/validation cannot run tests | Build versioned language base; do not push over `latest`. |
+| Auditor tries to install runtime | install config includes runtime/package-manager setup that belongs in base | Normalize/drop row; if common need, rebuild base image. |
 | Base commit not checkout-able | git checkout/reset fails | Mark repo rows failed; skip unless a systematic mirror/source issue is found. |
-| Installer unfinished | still running after 90 min | Treat as failed for this pass; extract only clean submits. |
-| Installer LLM quota/rate error | 429 or misleading `tokens quota` text, especially with some real completions present | Treat as API rate/concurrency pressure first; lower installer concurrency/back off; do not apply this cap to YT-only EV/image/SWAN work. |
+| Auditor unfinished | still running after 90 min | Treat as failed for this pass; extract only clean submits. |
+| Auditor LLM quota/rate error | 429 or misleading `tokens quota` text, especially with some real completions present | Treat as API rate/concurrency pressure first; lower auditor concurrency/back off; do not apply this cap to YT-only EV/image/SWAN work. |
 | Docker invalid reference format | uppercase stage/tag/image names | Lowercase `instance_id` before validation/image build and propagate consistently. |
 | YT validation slow tail | completed count stalls | Use large queued batches and call `yt.complete_operation(OP_ID)` when the tail dominates; download committed stdout and rerun only missing IDs. Avoid `abort_operation` for normal recovery because it may discard structured stdout. |
 | Empty `FAIL_TO_PASS` | validation summary | Reject row before image build. |
