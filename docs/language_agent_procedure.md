@@ -276,7 +276,7 @@ unlock_repo papyrax
 - Use core workflow scripts for core workflow steps. Run-local helper scripts are acceptable for sanity checks, summaries, joins, and language/tranche-specific bookkeeping. If a core step requires ad-hoc logic, update the core script under lock, test it, log the change, and rerun through the core script.
 - Do not manually augment final buckets. Manual bucket augmentation is diagnostic-only. Final inclusion requires automatic non-empty `FAIL_TO_PASS` and empty `PASS_TO_FAIL` from execution validation.
 - Annotation/category filtering should happen before audit work so audit/validation compute is not spent on semantically rejected rows.
-- Use the maintained annotation policy from `ANNOTATION_PIPELINE.md`: response sidecars, resumability, interface validation, meta schema validation, retry errors/schema failures through the core script, and clean filtering by interface `ok` plus category `A` unless the coordinator chooses another rule.
+- Use the maintained annotation policy from `ANNOTATION_PIPELINE.md`: response sidecars, resumability, interface generation for the metadata prompt, meta schema validation, and retry errors/schema failures through the core script. Interface-validation status does not gate audit eligibility; clean filtering uses categories `A`, `B2`, and `B5` unless the coordinator chooses another rule.
 - Keep language runtimes and common test tooling in a versioned base image. Keep project-specific dependencies in `install_config.install`.
 - Do not ask the test-contract auditor to install language runtimes if the runtime belongs in the base image.
 - Use one shared audit/validation base image per language unless there is a documented reason to split them. Avoid a separate target-base-image concept unless the core workflow explicitly requires it.
@@ -440,11 +440,14 @@ OPENAI_API_KEY= NEBIUS_API_KEY="$TF_TOKEN" python3 scripts/annotate_meta.py \
 
 If meta output has schema issues, rerun with `--retry-errors`. If schema validation itself is insufficient, update the core annotation validation under lock; do not silently normalize model output ad hoc.
 
-Clean descriptor input normally means:
+Continue to materialize generated interfaces because the meta annotation prompt
+uses them, but do not exclude a row solely because its
+`interface_validation_status` is not `ok`.
+
+Clean audit input normally means:
 
 ```text
-interface_validation_status == "ok"
-meta_with_interface.code == "A"
+meta_with_interface.code in {"A", "B2", "B5"}
 language == LANGUAGE_DISPLAY
 ```
 
@@ -504,8 +507,8 @@ The input may retain other annotation and source fields; the auditor ignores
 them, while extraction preserves them in the output rows. Validate before
 launch that every selected row has the required non-empty fields, a hexadecimal
 base commit, a GitHub `owner/repository` slug, a unique `instance_id`, the
-expected language and annotation status, and the coordinator-approved metadata
-code.
+expected language, and a valid coordinator-approved metadata code. Do not
+require `interface_validation_status == "ok"`.
 
 ## Phase 6: Test-Contract Auditor
 
