@@ -285,7 +285,7 @@ unlock_repo papyrax
 - For YT execution validation, run large queued batches and tune live parallelism separately. If progress stalls with a small slow tail, use `yt.complete_operation(OP_ID)` rather than `yt.abort_operation(OP_ID)`. `complete_operation` aborts pending/running jobs but preserves committed output from finished jobs; `abort_operation` can leave the destination `stdout` table empty.
 - Preserve unrelated dirty worktree changes. Do not revert another agent's files or user changes.
 - Use lowercase Docker-compatible `instance_id`/image tags before validation/image build. If the source slug contains uppercase characters, normalize consistently before execution validation and propagate the normalized ID to the final artifact.
-- If the final camera-ready count is below the default target, collect another tranche with lower stars and no overlap. If it is above the target, keep all valid rows unless the coordinator asks for downselection.
+- The standard collection already spans repository activity from `START_DATE` through `END_DATE` and uses the broad Phase 2 limits below. If the final camera-ready count is still below the default target, collect another non-overlapping tranche with lower stars. If it is above the target, keep all valid rows unless the coordinator asks for downselection.
 
 ## Default Run Variables
 
@@ -317,11 +317,11 @@ mkdir -p \
 
 ## Phase 1: Collection Strategy
 
-Start with the default filters unless instructed otherwise:
+Use these standard filters unless the coordinator explicitly overrides them:
 
 - GitHub language: `LANGUAGE_DISPLAY`.
-- Repository stars: `>=100` for the first tranche.
-- Recently active repos: script default `--days-back 30`.
+- Repository stars: `>=10`, expressed inclusively as `stars:>=10`.
+- Repository activity: `pushed:>=START_DATE`; do not restrict initial discovery to the script's 30-day convenience default.
 - PR date window: `START_DATE` through `END_DATE`, inclusive.
 - License policy: permissive-only, reject missing/unknown licenses unless explicitly allowed.
 - Reject archived/disabled repos.
@@ -332,16 +332,16 @@ Commands:
 ```bash
 python scripts/github_pr_collection/fetch_repos.py \
   --language "$LANGUAGE_DISPLAY" \
-  --min-stars 100 \
-  --days-back 30 \
-  --output "$RUN/collection/${LANGUAGE_NAME}_repos_100_stars.txt"
+  --min-stars 10 \
+  --pushed-since "$START_DATE" \
+  --output "$RUN/collection/${LANGUAGE_NAME}_repos_10_stars_pushed_since_${START_DATE}.txt"
 
 python scripts/github_pr_collection/filter_repos_by_license.py \
-  --repos-file "$RUN/collection/${LANGUAGE_NAME}_repos_100_stars.txt" \
-  --output "$RUN/collection/${LANGUAGE_NAME}_repos_100_stars_permissive.txt"
+  --repos-file "$RUN/collection/${LANGUAGE_NAME}_repos_10_stars_pushed_since_${START_DATE}.txt" \
+  --output "$RUN/collection/${LANGUAGE_NAME}_repos_10_stars_pushed_since_${START_DATE}_permissive.txt"
 
 python scripts/github_pr_collection/fetch_prs.py \
-  --repos-file "$RUN/collection/${LANGUAGE_NAME}_repos_100_stars_permissive.txt" \
+  --repos-file "$RUN/collection/${LANGUAGE_NAME}_repos_10_stars_pushed_since_${START_DATE}_permissive.txt" \
   --start-date "$START_DATE" \
   --end-date "$END_DATE" \
   --progress-jsonl "$RUN/collection/new_prs_${LANGUAGE_NAME}_permissive.jsonl" \
@@ -352,10 +352,10 @@ python scripts/github_pr_collection/fetch_prs.py \
 
 ### GitHub Caps And Sharding
 
-GitHub REST search returns at most 1,000 results for each search. If repo search hits the cap, or if the API reports incomplete results, shard the collection. Preferred sharding order:
+GitHub search returns at most 1,000 results for each search. If the standard repository search hits the cap, or if the API reports incomplete results, shard the full `START_DATE`–`END_DATE` activity window into non-overlapping date bands and merge/de-duplicate the results. Preferred sharding order:
 
-1. Exact star bands: `90-100`, `80-90`, `70-80`, ... for follow-up tranches.
-2. Date bands if star bands are still too large.
+1. Date bands within the standard activity window, for example `START_DATE..2026-03-31`, `2026-04-01..2026-05-31`, and `2026-06-01..END_DATE`.
+2. Exact star bands only for an additional lower-star tranche after the complete standard activity window has been collected.
 3. Additional language/ecosystem qualifiers only if they do not bias the benchmark incorrectly.
 
 For exact ranged searches, use a run-local helper under `$RUN/collection/` if the core script cannot express the exact range. Record this as a run-local helper in `CHANGES.md`; do not replace the core collection path unless exact ranges become a general requirement for all agents.
@@ -380,10 +380,18 @@ Use the core selection script:
 python scripts/github_pr_collection/filter_prs_output.py \
   "$RUN/collection/new_prs_${LANGUAGE_NAME}_permissive.jsonl" \
   --language "$LANGUAGE_DISPLAY" \
+  --max-files 1000 \
+  --max-test-patch-len 0 \
   --output-file "$RUN/collection/${LANGUAGE_NAME}_issue_pool_with_tests.jsonl" \
   --index-file "$RUN/collection/${LANGUAGE_NAME}_issue_pool_with_tests.index.json" \
   --summary-file "$RUN/collection/${LANGUAGE_NAME}_issue_pool_with_tests.summary.json"
 ```
+
+The standard selector permits PRs with up to 1,000 changed files and does not
+cap `test_patch` length. Its source-code patch-size limit and all semantic
+requirements (a linked issue, non-empty test patch, supported source change,
+and supported test change) remain in force. Do not silently restore the
+smaller `--max-files` or `--max-test-patch-len` defaults for a language run.
 
 If the language extension or test-file detection is not supported, lock `/root/test_builder`, update `filter_prs_output.py`, add/adjust tests or a validation snippet, log the change in `CHANGES.md`, and rerun this core command.
 
