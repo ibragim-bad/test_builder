@@ -144,6 +144,7 @@ LANGUAGE_SOURCE_SUFFIXES = {
     "dart": {".dart"},
     "elixir": {".ex", ".exs"},
     "go": {".go"},
+    "haskell": {".hs", ".lhs"},
     "java": {".java"},
     "julia": {".jl"},
     "kotlin": {".kt", ".kts"},
