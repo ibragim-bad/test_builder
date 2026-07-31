@@ -61,6 +61,8 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".ex",
     ".exs",
     ".jl",
+    ".ml",
+    ".mli",
     ".pl",
     ".pm",
     ".psgi",
@@ -149,6 +151,7 @@ LANGUAGE_SOURCE_SUFFIXES = {
     "julia": {".jl"},
     "kotlin": {".kt", ".kts"},
     "lua": {".lua"},
+    "ocaml": {".ml", ".mli"},
     "perl": {".cgi", ".pl", ".pm", ".psgi", ".t"},
     "python": {".py", ".pyi"},
     "r": {".r"},
@@ -181,6 +184,8 @@ INLINE_TEST_SUFFIXES = {
     ".ex",
     ".exs",
     ".jl",
+    ".ml",
+    ".mli",
     ".pl",
     ".pm",
     ".psgi",
@@ -262,6 +267,16 @@ INLINE_TEST_PATTERNS = {
         r"@test(?:set|item|_throws|_broken|_skip|_logs|_nowarn|_deprecated|_warn)?\b"
         r"|\busing\s+Test\b"
         r"|\bTest\.(?:@test|@testset)\b"
+    ),
+    ".ml": re.compile(
+        r"\blet%(?:test|test_unit)\b"
+        r"|\[%%?test(?:_module)?\b"
+        r"|\b(?:Alcotest|OUnit2?)\.(?:run|test_case|assert_[A-Za-z0-9_]+)\b"
+    ),
+    ".mli": re.compile(
+        r"\blet%(?:test|test_unit)\b"
+        r"|\[%%?test(?:_module)?\b"
+        r"|\b(?:Alcotest|OUnit2?)\.(?:run|test_case|assert_[A-Za-z0-9_]+)\b"
     ),
     ".cgi": re.compile(
         r"\buse\s+(?:Test::More|Test2::V0|Test::Fatal|Test::Exception)\b"
