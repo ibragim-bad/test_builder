@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 docker.io/library/julia:1.10-bookworm AS julia_base
+FROM --platform=linux/amd64 docker.io/library/julia:1.12.6-bookworm AS julia_base
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC
