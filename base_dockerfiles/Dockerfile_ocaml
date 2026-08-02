@@ -103,7 +103,7 @@ RUN curl -L --fail --retry 5 --retry-delay 5 --retry-all-errors \
 
 RUN npm install --global --force corepack@0.35.0 \
  && corepack enable \
- && corepack prepare pnpm@10.31.0 --activate \
+ && npm install --global --force pnpm@10.31.0 \
  && npm cache clean --force
 
 RUN git lfs install --system \
