@@ -1,7 +1,7 @@
 # Haskell build container for SWE-rebench (Linux/amd64).
 # The 9.8 series is the most frequently explicit compiler family in the selected
-# Haskell batch; 9.8.4 is the currently published Bookworm patch release.
-FROM --platform=linux/amd64 docker.io/library/haskell:9.8.4-bookworm AS haskell_base
+# Haskell batch; 9.8.4 is the currently published upstream patch release.
+FROM --platform=linux/amd64 docker.io/library/haskell:9.8.4 AS haskell_base
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC \
