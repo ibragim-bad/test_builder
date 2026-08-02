@@ -74,5 +74,6 @@ RUN mkdir -p "$CABAL_DIR" "$STACK_ROOT" "$XDG_CACHE_HOME" \
     && cabal --version \
     && stack --version \
     && hpack --version \
-    && nix --extra-experimental-features 'nix-command flakes' --version \
+    && nix --version \
+    && nix flake --help >/dev/null \
     && clang --version
