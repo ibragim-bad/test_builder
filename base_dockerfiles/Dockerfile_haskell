@@ -1,0 +1,78 @@
+# Haskell build container for SWE-rebench (Linux/amd64).
+# The 9.8 series is the most frequently explicit compiler family in the selected
+# Haskell batch; 9.8.4 is the currently published Bookworm patch release.
+FROM --platform=linux/amd64 docker.io/library/haskell:9.8.4-bookworm AS haskell_base
+
+ARG DEBIAN_FRONTEND=noninteractive
+ENV TZ=Etc/UTC \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+# Cabal is the dominant project format in the selected batch.  Stack and Hpack
+# cover the remaining common project layouts.  The native and Clang toolchain
+# supports the many C/FFI and hs-bindgen rows without project-local bootstraps.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    autoconf \
+    automake \
+    bash \
+    build-essential \
+    ca-certificates \
+    clang \
+    cmake \
+    curl \
+    file \
+    git \
+    gnupg \
+    hpack \
+    haskell-stack \
+    libclang-dev \
+    libffi-dev \
+    libgmp-dev \
+    libicu-dev \
+    libncurses-dev \
+    libpq-dev \
+    libsecp256k1-dev \
+    libsodium-dev \
+    libsqlite3-dev \
+    libssl-dev \
+    libtinfo-dev \
+    libtool \
+    llvm-dev \
+    make \
+    ninja-build \
+    nix-bin \
+    pkg-config \
+    python-is-python3 \
+    python3 \
+    python3-pip \
+    unzip \
+    wget \
+    xz-utils \
+    zip \
+    zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Selected Cardano, hs-bindgen, and compiler-oriented projects use flakes.  Nix
+# is configured for container execution; individual repositories still retain
+# control of their pinned inputs and compiler versions.
+RUN install -d -m 0755 /etc/nix \
+    && printf '%s\n' \
+        'experimental-features = nix-command flakes' \
+        'sandbox = false' \
+        > /etc/nix/nix.conf
+
+WORKDIR /workspace
+
+# Keep tool caches in the workspace so the default root user and a runner-provided
+# non-root user can use project-local mounts without relying on image-layer state.
+ENV CABAL_DIR=/workspace/.cabal \
+    STACK_ROOT=/workspace/.stack \
+    XDG_CACHE_HOME=/workspace/.cache
+
+RUN mkdir -p "$CABAL_DIR" "$STACK_ROOT" "$XDG_CACHE_HOME" \
+    && ghc --version \
+    && cabal --version \
+    && stack --version \
+    && hpack --version \
+    && nix --extra-experimental-features 'nix-command flakes' --version \
+    && clang --version
