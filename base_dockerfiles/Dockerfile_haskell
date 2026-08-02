@@ -4,6 +4,8 @@
 FROM --platform=linux/amd64 docker.io/library/haskell:9.8.4 AS haskell_base
 
 ARG DEBIAN_FRONTEND=noninteractive
+ARG NIX_VERSION=2.35.1
+ARG NIX_INSTALLER_SHA256=34e0ef63ec1f3e552e15069660afd9a0a23f69009e340c33067595252888286c
 ENV TZ=Etc/UTC \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8
@@ -40,7 +42,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     llvm-dev \
     make \
     ninja-build \
-    nix-bin \
     pkg-config \
     python-is-python3 \
     python3 \
@@ -52,10 +53,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Selected Cardano, hs-bindgen, and compiler-oriented projects use flakes.  Nix
-# is configured for container execution; individual repositories still retain
-# control of their pinned inputs and compiler versions.
-RUN install -d -m 0755 /etc/nix \
+# Selected Cardano, hs-bindgen, and compiler-oriented projects use flakes.  Debian
+# Bullseye's Nix package predates flakes, so install the checksum-pinned official
+# Nix 2.35.1 distribution without a daemon or channel.  Project inputs and
+# compiler versions remain repository-controlled.
+RUN curl --proto '=https' --tlsv1.2 -fsSL \
+        "https://releases.nixos.org/nix/nix-${NIX_VERSION}/install" \
+        -o /tmp/install-nix \
+    && echo "${NIX_INSTALLER_SHA256}  /tmp/install-nix" | sha256sum -c - \
+    && sh /tmp/install-nix --no-daemon --yes --no-channel-add --no-modify-profile \
+    && rm -f /tmp/install-nix \
+    && install -d -m 0755 /etc/nix \
     && printf '%s\n' \
         'experimental-features = nix-command flakes' \
         'sandbox = false' \
@@ -67,7 +75,8 @@ WORKDIR /workspace
 # non-root user can use project-local mounts without relying on image-layer state.
 ENV CABAL_DIR=/workspace/.cabal \
     STACK_ROOT=/workspace/.stack \
-    XDG_CACHE_HOME=/workspace/.cache
+    XDG_CACHE_HOME=/workspace/.cache \
+    PATH=/root/.nix-profile/bin:${PATH}
 
 RUN mkdir -p "$CABAL_DIR" "$STACK_ROOT" "$XDG_CACHE_HOME" \
     && ghc --version \
