@@ -1,59 +1,129 @@
-# OCaml build container (Linux/amd64)
-# Stable OCaml + opam for reliable builds across projects
-
-FROM --platform=linux/amd64 debian:bookworm
+FROM --platform=linux/amd64 docker.io/library/node:22.23.2-bookworm-slim@sha256:f32b81066cde10a75dbac96646099533316d94bac4150c55da1636e1f0ffdc46 AS ocaml_base
 
 ARG DEBIAN_FRONTEND=noninteractive
-ENV TZ=Etc/UTC
+ARG OCAML_VERSION=5.5.0
+ARG DUNE_VERSION=3.24.1
+ARG OPAM_VERSION=2.5.0
+ARG OPAM_SHA256=7aae51da01a66666c8733130852c2c00546eff486effb0999b78145cb75aee74
 
-# Base tools + typical build deps many OCaml packages use
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
-    curl \
-    wget \
-    unzip \
-    zip \
-    ca-certificates \
+ENV TZ=Etc/UTC \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    CI=true \
+    OPAMROOT=/opt/opam \
+    OPAMSWITCH=5.5.0 \
+    OPAMYES=1 \
+    OPAMROOTISOK=1 \
+    OPAMCONFIRMLEVEL=unsafe-yes \
+    OPAMERRLOGLEN=0 \
+    OPAMEXTERNALSOLVER=builtin-0install \
+    OPAMRETRIES=10 \
+    OPAMSOLVERTIMEOUT=600 \
+    DUNE_CACHE=disabled \
+    PATH=/opt/opam/5.5.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    CAML_LD_LIBRARY_PATH=/opt/opam/5.5.0/lib/stublibs:/opt/opam/5.5.0/lib/ocaml/stublibs:/opt/opam/5.5.0/lib/ocaml \
+    OCAML_TOPLEVEL_PATH=/opt/opam/5.5.0/lib/toplevel
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+    autoconf \
+    automake \
+    bash \
+    bc \
     build-essential \
-    pkg-config \
+    bzip2 \
+    ca-certificates \
+    cargo \
+    clang \
     cmake \
-    gnupg \
-    m4 \
-    opam \
-    libgmp-dev \
-    libssl-dev \
-    zlib1g-dev \
+    curl \
+    default-jdk-headless \
+    file \
+    gfortran \
+    git \
+    git-lfs \
+    jq \
+    libbz2-dev \
+    libev-dev \
     libffi-dev \
-    && rm -rf /var/lib/apt/lists/*
+    libglpk-dev \
+    libgmp-dev \
+    libgraph-easy-perl \
+    liblapack-dev \
+    liblmdb-dev \
+    libmpfr-dev \
+    libopenblas-dev \
+    libpcre2-dev \
+    libpq-dev \
+    librocksdb-dev \
+    libsodium-dev \
+    libsqlite3-dev \
+    libssl-dev \
+    libtool \
+    libz3-dev \
+    libzstd-dev \
+    lsof \
+    m4 \
+    make \
+    ninja-build \
+    openssh-client \
+    patch \
+    perl \
+    pkg-config \
+    postgresql-client \
+    procps \
+    protobuf-compiler \
+    python-is-python3 \
+    python3 \
+    python3-pip \
+    python3-venv \
+    ripgrep \
+    rsync \
+    ruby \
+    rustc \
+    shellcheck \
+    time \
+    unzip \
+    wget \
+    xz-utils \
+    z3 \
+    zip \
+    zlib1g-dev \
+ && rm -rf /var/lib/apt/lists/*
 
-# Useful OCaml/opam env defaults
-# Keep opam's root (package/switch cache) inside workspace so it’s writable even for non-root
-ENV OPAMYES=1 \
-    OPAMROOT=/workspace/.opam
+RUN curl -L --fail --retry 5 --retry-delay 5 --retry-all-errors \
+      "https://github.com/ocaml/opam/releases/download/${OPAM_VERSION}/opam-${OPAM_VERSION}-x86_64-linux" \
+      -o /tmp/opam \
+ && echo "${OPAM_SHA256}  /tmp/opam" | sha256sum -c - \
+ && install -m 0755 /tmp/opam /usr/local/bin/opam \
+ && rm /tmp/opam \
+ && opam init --bare --disable-sandboxing --no-setup --yes \
+ && opam switch create "${OPAMSWITCH}" "ocaml-base-compiler.${OCAML_VERSION}" --yes \
+ && opam install --switch "${OPAMSWITCH}" --yes "dune.${DUNE_VERSION}" ocamlfind
 
-# Create a non-root user (uncomment USER line below to use it)
-RUN adduser --disabled-password --gecos 'dog' nonroot
+RUN npm install --global --force corepack@0.35.0 \
+ && corepack enable \
+ && corepack prepare pnpm@10.31.0 --activate \
+ && npm cache clean --force
 
-# Working directory for your OCaml projects
+RUN git lfs install --system \
+ && git config --system --add safe.directory '*' \
+ && install -d -m 0777 /workspace /workspace/.cache /workspace/.config \
+ && adduser --disabled-password --gecos '' nonroot \
+ && chown -R nonroot:nonroot /workspace /opt/opam \
+ && printf '%s\n' 'eval "$(opam env --switch=5.5.0 --set-switch)"' > /etc/profile.d/opam.sh
+
+RUN ocamlc -version \
+ && dune --version \
+ && opam --version \
+ && node --version \
+ && npm --version \
+ && pnpm --version \
+ && python3 --version \
+ && cargo --version \
+ && java -version \
+ && protoc --version \
+ && git --version \
+ && rg --version
+
 WORKDIR /workspace
-
-# Initialize opam and create a default OCaml switch.
-# You can change OCAML_VERSION to pin a specific compiler version.
-ARG OCAML_VERSION=5.2.1
-# Use bash for RUN steps below
-SHELL ["/bin/bash", "-lc"]
-
-# 1) Init opam root only (stable layer unless OPAM config changes)
-RUN opam init --disable-sandboxing -y --bare
-
-# 2) Create & select the compiler switch (rebuilt only when version changes)
-ARG OCAML_VERSION=5.2.1
-RUN opam switch create -y "${OCAML_VERSION}" "ocaml-base-compiler.${OCAML_VERSION}" \
- && opam switch set "${OCAML_VERSION}" \
- && opam update
-
-# 3) Ensure new shells load the switch automatically
-RUN printf 'test -r %s && eval "$(opam env)"\n' "$OPAMROOT/env" > /etc/profile.d/opam.sh
-
-# 4) Make the workspace (incl. OPAMROOT) writable by nonroot
-RUN chown -R nonroot:nonroot /workspace
