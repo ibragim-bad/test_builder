@@ -938,7 +938,7 @@ Run this phase only after the final camera-ready artifact has been produced. It 
 ```bash
 cd /papyrax
 dvc add data/alignment/evals/swebench/swe-bench-tasks-all.json
-dvc push data/alignment/evals/swebench/swe-bench-tasks-all.json.dvc
+dvc push
 git add data/alignment/evals/swebench/swe-bench-tasks-all.json.dvc
 git commit -m "Add LANGUAGE_NAME SWE-bench alignment tasks"
 ```
