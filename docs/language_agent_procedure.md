@@ -928,22 +928,22 @@ Handoff must include:
 
 ## Phase 15: Publish Instance Mappings And Alignment Tasks
 
-Run this phase only after the final camera-ready artifact has been produced. It updates shared data, so acquire the `test_builder` lock and work on the required shared branch before changing either target file.
+Run this phase only after the final camera-ready artifact has been produced. It updates external mapping data and shared Papyrax data: acquire the `papyrax` lock and work on its required shared branch before changing the aggregate or its DVC pointer. The external mapping file is not a Papyrax-tracked file and is not part of the Git commit.
 
-1. Update `data/instance_mappings/newbius.yaml` with an instance mapping for every final task. Preserve the file's established schema and use the final artifact as the source of the canonical instance and image metadata; do not invent a new mapping format.
-2. Merge the final tasks into `data/alignment/evals/swebench/swe-bench-tasks-all.json`. Preserve its established task schema. Match existing tasks by `instance_id`: if a final task is already represented, replace the existing record instead of appending a duplicate. Report the number and IDs of replaced tasks, along with the number newly added.
+1. Update `/mnt/llm/home/vladimir/data/instance_mappings/newbius.yaml` with an instance mapping for every final task. Preserve the file's established schema and use the final artifact as the source of the canonical instance and image metadata; do not invent a new mapping format.
+2. From `/papyrax`, merge the final tasks into `data/alignment/evals/swebench/swe-bench-tasks-all.json`. Preserve its established task schema. Match existing tasks by `instance_id`: if a final task already has a corresponding mapping or aggregate record, replace it instead of appending a duplicate. Report the number and IDs of replacements in each destination, along with the number newly added.
 3. Verify that every final `instance_id` has one mapping and one aggregate task record, and that the aggregate contains no duplicate `instance_id` values.
-4. Track and publish the aggregate through DVC, then commit the mapping and DVC pointer:
+4. From `/papyrax`, track and publish the aggregate through DVC, then commit its DVC pointer:
 
 ```bash
+cd /papyrax
 dvc add data/alignment/evals/swebench/swe-bench-tasks-all.json
 dvc push data/alignment/evals/swebench/swe-bench-tasks-all.json.dvc
-git add data/instance_mappings/newbius.yaml \
-  data/alignment/evals/swebench/swe-bench-tasks-all.json.dvc
+git add data/alignment/evals/swebench/swe-bench-tasks-all.json.dvc
 git commit -m "Add LANGUAGE_NAME SWE-bench alignment tasks"
 ```
 
-Do not commit the DVC-managed JSON directly. Record the final row count, added count, replaced count and IDs, DVC push result, and commit hash in the language run's `COMMAND_LOG.md` and `CHANGES.md`.
+Do not commit the external mapping file or the DVC-managed JSON directly. Record the final row count, added count, replaced count and IDs by destination, DVC push result, and Papyrax commit hash in the language run's `COMMAND_LOG.md` and `CHANGES.md`.
 
 ## Common Failure Modes And Recovery
 
