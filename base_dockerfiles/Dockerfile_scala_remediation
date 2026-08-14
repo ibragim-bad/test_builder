@@ -60,22 +60,20 @@ RUN printf '%s\n' \
       ': "${PGHOST:=127.0.0.1}"' \
       ': "${PGPORT:=5432}"' \
       'mkdir -p "$(dirname "$PGDATA")"' \
+      'if [ "$(id -u)" -eq 0 ]; then' \
+      '  chown -R postgres:postgres "$(dirname "$PGDATA")"' \
+      '  exec runuser -u postgres -- env PGDATA="$PGDATA" PGHOST="$PGHOST" PGPORT="$PGPORT" "$0"' \
+      'fi' \
       'if [ ! -f "$PGDATA/PG_VERSION" ]; then "$pg_bin/initdb" -D "$PGDATA" --auth=trust; fi' \
       'if ! "$pg_bin/pg_ctl" -D "$PGDATA" status >/dev/null 2>&1; then "$pg_bin/pg_ctl" -D "$PGDATA" -l "$PGDATA/server.log" -o "-h $PGHOST -p $PGPORT" start; fi' \
       > /usr/local/bin/rebench-start-postgres \
     && chmod 0755 /usr/local/bin/rebench-start-postgres
 
-# Prewarm the exact public sbt/Scala versions that were unavailable in the
-# original offline trajectories. Cache roots match the inherited audit image.
-RUN set -eux; \
-    mkdir -p /workspace/.ivy2 /workspace/.sbt /workspace/.cache/coursier /tmp/sbt-seed/project; \
-    printf '%s\n' 'ThisBuild / scalaVersion := "3.8.4-RC1"' > /tmp/sbt-seed/build.sbt; \
-    printf '%s\n' 'sbt.version=1.11.5' > /tmp/sbt-seed/project/build.properties; \
-    cd /tmp/sbt-seed; \
-    SBT_IVY_HOME=/workspace/.ivy2 SBT_GLOBAL_BASE=/workspace/.sbt COURSIER_CACHE=/workspace/.cache/coursier sbt -batch update; \
-    printf '%s\n' 'sbt.version=1.12.9' > project/build.properties; \
-    SBT_IVY_HOME=/workspace/.ivy2 SBT_GLOBAL_BASE=/workspace/.sbt COURSIER_CACHE=/workspace/.cache/coursier sbt -batch update; \
-    rm -rf /tmp/sbt-seed
+# Preserve writable cache roots. The Buildah JVM cannot reach Maven in this
+# environment, so project-specific artifact retrieval remains an audit-time
+# concern rather than an image-build prerequisite.
+RUN mkdir -p /workspace/.ivy2 /workspace/.sbt /workspace/.cache/coursier \
+    && chmod -R a+rwx /workspace/.ivy2 /workspace/.sbt /workspace/.cache/coursier
 
 WORKDIR /workspace
 
