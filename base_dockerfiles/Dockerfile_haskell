@@ -1,9 +1,17 @@
 # Haskell build container for SWE-rebench (Linux/amd64).
-# The 9.8 series is the most frequently explicit compiler family in the selected
-# Haskell batch; 9.8.4 is the currently published upstream patch release.
-FROM --platform=linux/amd64 docker.io/library/haskell:9.8.4 AS haskell_base
+#
+# The upstream haskell:9.8.4 image is Bullseye (glibc 2.31), whereas the
+# Papyrax action-server binary requires GLIBC_2.35.  Use Bookworm explicitly
+# and install the checksum-pinned Debian 12 GHC/Cabal bindists instead.
+FROM --platform=linux/amd64 docker.io/library/debian:bookworm-slim@sha256:362e64223cc0da95422b3b13c045186fc0a81250e765d31c025fbddf257f6143 AS haskell_base
 
 ARG DEBIAN_FRONTEND=noninteractive
+ARG GHC_VERSION=9.8.4
+ARG GHC_BINDIST_SHA256=b50545b54934068a569225e3dde267a8b5aab66449330d63e02a8cf28972375e
+ARG CABAL_VERSION=3.14.1.1
+ARG CABAL_BINDIST_SHA256=73a463306c771e18ca22c0a9469176ffab0138ec5925adb5364ef47174e1adc5
+ARG STACK_VERSION=3.3.1
+ARG STACK_BINDIST_SHA256=88d7e517342c125b0a098d9d578fe53e590618ae4b2427283a27408a1ebd06d8
 ARG NIX_VERSION=2.35.1
 ARG NIX_INSTALLER_SHA256=34e0ef63ec1f3e552e15069660afd9a0a23f69009e340c33067595252888286c
 ENV TZ=Etc/UTC \
@@ -26,12 +34,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     gnupg \
     hpack \
-    haskell-stack \
     libclang-dev \
     libffi-dev \
     libgmp-dev \
     libicu-dev \
     libncurses-dev \
+    libnuma-dev \
     libpq-dev \
     libsecp256k1-dev \
     libsodium-dev \
@@ -42,6 +50,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     llvm-dev \
     make \
     ninja-build \
+    perl \
     pkg-config \
     python-is-python3 \
     python3 \
@@ -52,6 +61,35 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zip \
     zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
+
+# The official Debian 12 bindists preserve the compiler/tool versions selected
+# for this batch while keeping the action-server-compatible glibc 2.36 runtime.
+RUN curl --proto '=https' --tlsv1.2 -fsSL \
+        "https://downloads.haskell.org/~ghc/${GHC_VERSION}/ghc-${GHC_VERSION}-x86_64-deb12-linux.tar.xz" \
+        -o /tmp/ghc.tar.xz \
+    && echo "${GHC_BINDIST_SHA256}  /tmp/ghc.tar.xz" | sha256sum -c - \
+    && mkdir -p /tmp/ghc-bindist \
+    && tar -xJf /tmp/ghc.tar.xz -C /tmp/ghc-bindist --strip-components=1 \
+    && cd /tmp/ghc-bindist \
+    && ./configure --prefix="/opt/ghc/${GHC_VERSION}" \
+    && make install \
+    && rm -rf /tmp/ghc.tar.xz /tmp/ghc-bindist
+
+RUN curl --proto '=https' --tlsv1.2 -fsSL \
+        "https://downloads.haskell.org/~cabal/cabal-install-${CABAL_VERSION}/cabal-install-${CABAL_VERSION}-x86_64-linux-deb12.tar.xz" \
+        -o /tmp/cabal.tar.xz \
+    && echo "${CABAL_BINDIST_SHA256}  /tmp/cabal.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/cabal.tar.xz -C /usr/local/bin cabal \
+    && rm -f /tmp/cabal.tar.xz \
+    && chmod +x /usr/local/bin/cabal
+
+RUN curl --proto '=https' --tlsv1.2 -fsSL \
+        "https://github.com/commercialhaskell/stack/releases/download/v${STACK_VERSION}/stack-${STACK_VERSION}-linux-x86_64.tar.gz" \
+        -o /tmp/stack.tar.gz \
+    && echo "${STACK_BINDIST_SHA256}  /tmp/stack.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/stack.tar.gz -C /tmp \
+    && install -m 0755 "/tmp/stack-${STACK_VERSION}-linux-x86_64/stack" /usr/local/bin/stack \
+    && rm -rf /tmp/stack.tar.gz "/tmp/stack-${STACK_VERSION}-linux-x86_64"
 
 # Selected Cardano, hs-bindgen, and compiler-oriented projects use flakes.  Debian
 # Bullseye's Nix package predates flakes, so install the checksum-pinned official
@@ -78,9 +116,10 @@ WORKDIR /workspace
 ENV CABAL_DIR=/workspace/.cabal \
     STACK_ROOT=/workspace/.stack \
     XDG_CACHE_HOME=/workspace/.cache \
-    PATH=/root/.nix-profile/bin:${PATH}
+    PATH=/opt/ghc/${GHC_VERSION}/bin:/root/.nix-profile/bin:${PATH}
 
 RUN mkdir -p "$CABAL_DIR" "$STACK_ROOT" "$XDG_CACHE_HOME" \
+    && ldd --version | head -n 1 | grep -F '2.36' \
     && ghc --version \
     && cabal --version \
     && stack --version \
