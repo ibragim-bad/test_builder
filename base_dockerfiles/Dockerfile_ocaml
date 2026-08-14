@@ -55,6 +55,7 @@ RUN apt-get update \
     libopenblas-dev \
     libpcre2-dev \
     libpq-dev \
+    libprotobuf-dev \
     librocksdb-dev \
     libsodium-dev \
     libsqlite3-dev \
@@ -123,6 +124,8 @@ RUN ocamlc -version \
  && cargo --version \
  && java -version \
  && protoc --version \
+ && pkg-config --exists protobuf \
+ && test -f /usr/include/google/protobuf/message.h \
  && git --version \
  && rg --version
 
