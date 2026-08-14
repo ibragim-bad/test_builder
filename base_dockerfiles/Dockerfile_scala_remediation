@@ -1,10 +1,10 @@
 # Composite Scala audit remediation image for the batch-001 environment retry.
 # It extends the proven Scala/sbt base rather than replacing its runtime.
 FROM --platform=linux/amd64 cr.eu-north1.nebius.cloud/e00e1t12ba6sp9r5xh/swe-agent-envs/scala_base:v2026-06-29-scala-rebench AS scala_base
-FROM --platform=linux/amd64 eclipse-temurin:21-jdk-jammy AS temurin21
-FROM --platform=linux/amd64 eclipse-temurin:25-jdk-jammy AS temurin25
-FROM --platform=linux/amd64 node:22-bookworm AS node22
-FROM --platform=linux/amd64 rust:1.84-bookworm AS rust184
+FROM --platform=linux/amd64 docker.io/library/eclipse-temurin:21-jdk-jammy AS temurin21
+FROM --platform=linux/amd64 docker.io/library/eclipse-temurin:25-jdk-jammy AS temurin25
+FROM --platform=linux/amd64 docker.io/library/node:22-bookworm AS node22
+FROM --platform=linux/amd64 docker.io/library/rust:1.84-bookworm AS rust184
 
 FROM scala_base
 
