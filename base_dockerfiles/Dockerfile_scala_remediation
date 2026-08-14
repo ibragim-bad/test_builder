@@ -59,9 +59,9 @@ RUN printf '%s\n' \
       ': "${PGDATA:=/workspace/.postgres}"' \
       ': "${PGHOST:=127.0.0.1}"' \
       ': "${PGPORT:=5432}"' \
-      'mkdir -p "$(dirname "$PGDATA")"' \
+      'mkdir -p "$PGDATA"' \
       'if [ "$(id -u)" -eq 0 ]; then' \
-      '  chown -R postgres:postgres "$(dirname "$PGDATA")"' \
+      '  chown -R postgres:postgres "$PGDATA"' \
       '  exec runuser -u postgres -- env PGDATA="$PGDATA" PGHOST="$PGHOST" PGPORT="$PGPORT" "$0"' \
       'fi' \
       'if [ ! -f "$PGDATA/PG_VERSION" ]; then "$pg_bin/initdb" -D "$PGDATA" --auth=trust; fi' \
