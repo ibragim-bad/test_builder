@@ -5,13 +5,16 @@ ARG OCAML_VERSION=5.5.0
 ARG DUNE_VERSION=3.24.1
 ARG OPAM_VERSION=2.5.0
 ARG OPAM_SHA256=7aae51da01a66666c8733130852c2c00546eff486effb0999b78145cb75aee74
+ARG GO_VERSION=
+ARG GO_SHA256=
+ARG RUST_VERSION=
 
 ENV TZ=Etc/UTC \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     CI=true \
     OPAMROOT=/opt/opam \
-    OPAMSWITCH=5.5.0 \
+    OPAMSWITCH=${OCAML_VERSION} \
     OPAMYES=1 \
     OPAMROOTISOK=1 \
     OPAMCONFIRMLEVEL=unsafe-yes \
@@ -20,9 +23,11 @@ ENV TZ=Etc/UTC \
     OPAMRETRIES=10 \
     OPAMSOLVERTIMEOUT=600 \
     DUNE_CACHE=disabled \
-    PATH=/opt/opam/5.5.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-    CAML_LD_LIBRARY_PATH=/opt/opam/5.5.0/lib/stublibs:/opt/opam/5.5.0/lib/ocaml/stublibs:/opt/opam/5.5.0/lib/ocaml \
-    OCAML_TOPLEVEL_PATH=/opt/opam/5.5.0/lib/toplevel
+    RUSTUP_HOME=/opt/rustup \
+    CARGO_HOME=/opt/cargo \
+    PATH=/opt/opam/${OCAML_VERSION}/bin:/opt/cargo/bin:/usr/local/go/bin:/usr/lib/postgresql/15/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    CAML_LD_LIBRARY_PATH=/opt/opam/${OCAML_VERSION}/lib/stublibs:/opt/opam/${OCAML_VERSION}/lib/ocaml/stublibs:/opt/opam/${OCAML_VERSION}/lib/ocaml \
+    OCAML_TOPLEVEL_PATH=/opt/opam/${OCAML_VERSION}/lib/toplevel
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -32,6 +37,7 @@ RUN apt-get update \
     bc \
     build-essential \
     bzip2 \
+    capnproto \
     ca-certificates \
     cargo \
     clang \
@@ -44,12 +50,16 @@ RUN apt-get update \
     git-lfs \
     jq \
     libbz2-dev \
+    libcapnp-dev \
     libev-dev \
     libffi-dev \
     libglpk-dev \
     libgmp-dev \
     libgraph-easy-perl \
+    libgflags-dev \
+    libjemalloc-dev \
     liblapack-dev \
+    liblz4-dev \
     liblmdb-dev \
     libmpfr-dev \
     libopenblas-dev \
@@ -57,6 +67,7 @@ RUN apt-get update \
     libpq-dev \
     libprotobuf-dev \
     librocksdb-dev \
+    libsnappy-dev \
     libsodium-dev \
     libsqlite3-dev \
     libssl-dev \
@@ -72,6 +83,7 @@ RUN apt-get update \
     perl \
     pkg-config \
     postgresql-client \
+    postgresql \
     procps \
     protobuf-compiler \
     python-is-python3 \
@@ -92,6 +104,26 @@ RUN apt-get update \
     zlib1g-dev \
  && rm -rf /var/lib/apt/lists/*
 
+RUN if [ -n "${GO_VERSION}" ]; then \
+      test -n "${GO_SHA256}"; \
+      curl -L --fail --retry 5 --retry-delay 5 --retry-all-errors \
+        "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" \
+        -o /tmp/go.tar.gz; \
+      echo "${GO_SHA256}  /tmp/go.tar.gz" | sha256sum -c -; \
+      rm -rf /usr/local/go; \
+      tar -C /usr/local -xzf /tmp/go.tar.gz; \
+      rm /tmp/go.tar.gz; \
+    fi \
+ && if [ -n "${RUST_VERSION}" ]; then \
+      curl --proto '=https' --tlsv1.2 --fail --retry 5 \
+        https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init \
+        -o /tmp/rustup-init; \
+      chmod 0755 /tmp/rustup-init; \
+      /tmp/rustup-init -y --no-modify-path --profile minimal \
+        --default-toolchain "${RUST_VERSION}"; \
+      rm /tmp/rustup-init; \
+    fi
+
 RUN curl -L --fail --retry 5 --retry-delay 5 --retry-all-errors \
       "https://github.com/ocaml/opam/releases/download/${OPAM_VERSION}/opam-${OPAM_VERSION}-x86_64-linux" \
       -o /tmp/opam \
@@ -99,8 +131,8 @@ RUN curl -L --fail --retry 5 --retry-delay 5 --retry-all-errors \
  && install -m 0755 /tmp/opam /usr/local/bin/opam \
  && rm /tmp/opam \
  && opam init --bare --disable-sandboxing --no-setup --yes \
- && opam switch create "${OPAMSWITCH}" "ocaml-base-compiler.${OCAML_VERSION}" --yes \
- && opam install --switch "${OPAMSWITCH}" --yes "dune.${DUNE_VERSION}" ocamlfind
+ && opam switch create "${OCAML_VERSION}" "ocaml-base-compiler.${OCAML_VERSION}" --yes \
+ && opam install --switch "${OCAML_VERSION}" --yes "dune.${DUNE_VERSION}" ocamlfind
 
 RUN npm install --global --force corepack@0.35.0 \
  && corepack enable \
@@ -109,10 +141,10 @@ RUN npm install --global --force corepack@0.35.0 \
 
 RUN git lfs install --system \
  && git config --system --add safe.directory '*' \
- && install -d -m 0777 /workspace /workspace/.cache /workspace/.config \
+ && install -d -m 0777 /workspace /workspace/.cache /workspace/.config /opt/cargo /opt/rustup \
  && adduser --disabled-password --gecos '' nonroot \
- && chown -R nonroot:nonroot /workspace /opt/opam \
- && printf '%s\n' 'eval "$(opam env --switch=5.5.0 --set-switch)"' > /etc/profile.d/opam.sh
+ && chown -R nonroot:nonroot /workspace /opt/opam /opt/cargo /opt/rustup \
+ && printf '%s\n' "eval \"\$(opam env --switch=${OCAML_VERSION} --set-switch)\"" > /etc/profile.d/opam.sh
 
 RUN ocamlc -version \
  && dune --version \
@@ -126,6 +158,10 @@ RUN ocamlc -version \
  && protoc --version \
  && pkg-config --exists protobuf \
  && test -f /usr/include/google/protobuf/message.h \
+ && capnp --version \
+ && pg_config --version \
+ && if [ -n "${GO_VERSION}" ]; then test "$(go version | awk '{print $3}')" = "go${GO_VERSION}"; fi \
+ && if [ -n "${RUST_VERSION}" ]; then test "$(rustc --version | awk '{print $2}')" = "${RUST_VERSION}"; fi \
  && git --version \
  && rg --version
 
