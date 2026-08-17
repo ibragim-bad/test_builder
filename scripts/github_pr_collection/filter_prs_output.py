@@ -53,6 +53,7 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".r",
     ".scala",
     ".dart",
+    ".el",
     ".erl",
     ".fs",
     ".fsh",
@@ -149,6 +150,7 @@ CODE_SOURCE_SUFFIXES = SUPPORTED_SOURCE_SUFFIXES | {
 LANGUAGE_SOURCE_SUFFIXES = {
     "clojure": {".clj", ".cljs", ".cljc"},
     "dart": {".dart"},
+    "emacs lisp": {".el"},
     "erlang": {".erl", ".hrl"},
     "elixir": {".ex", ".exs"},
     "f#": {".fs", ".fsh", ".fsi", ".fsx"},
@@ -184,6 +186,7 @@ INLINE_TEST_SUFFIXES = {
     ".r",
     ".scala",
     ".dart",
+    ".el",
     ".erl",
     ".fs",
     ".fsh",
@@ -245,6 +248,7 @@ INLINE_TEST_PATTERNS = {
         r"\b(test|testWidgets|group|setUp|tearDown|expect)\s*\("
         r"|\bvoid\s+main\s*\("
     ),
+    ".el": re.compile(r"\b(?:ert-deftest|buttercup-\w+|describe|it|expect)\b"),
     ".erl": re.compile(
         r"-include_lib\s*\(\s*[\"']eunit/include/eunit\.hrl[\"']\s*\)"
         r"|\b[A-Za-z0-9_]+_test(?:_|\s*\()"
