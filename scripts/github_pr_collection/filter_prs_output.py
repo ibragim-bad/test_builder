@@ -53,6 +53,7 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".r",
     ".scala",
     ".dart",
+    ".erl",
     ".cgi",
     ".swift",
     ".clj",
@@ -144,6 +145,7 @@ CODE_SOURCE_SUFFIXES = SUPPORTED_SOURCE_SUFFIXES | {
 LANGUAGE_SOURCE_SUFFIXES = {
     "clojure": {".clj", ".cljs", ".cljc"},
     "dart": {".dart"},
+    "erlang": {".erl", ".hrl"},
     "elixir": {".ex", ".exs"},
     "go": {".go"},
     "haskell": {".hs", ".lhs"},
@@ -176,6 +178,7 @@ INLINE_TEST_SUFFIXES = {
     ".r",
     ".scala",
     ".dart",
+    ".erl",
     ".cgi",
     ".swift",
     ".clj",
@@ -231,6 +234,11 @@ INLINE_TEST_PATTERNS = {
     ".dart": re.compile(
         r"\b(test|testWidgets|group|setUp|tearDown|expect)\s*\("
         r"|\bvoid\s+main\s*\("
+    ),
+    ".erl": re.compile(
+        r"-include_lib\s*\(\s*[\"']eunit/include/eunit\.hrl[\"']\s*\)"
+        r"|\b[A-Za-z0-9_]+_test(?:_|\s*\()"
+        r"|\?(?:assert|assertEqual|assertMatch|assertException|assertError)\s*\("
     ),
     ".swift": re.compile(
         r"\bimport\s+XCTest\b"
