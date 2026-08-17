@@ -54,6 +54,10 @@ SUPPORTED_SOURCE_SUFFIXES = {
     ".scala",
     ".dart",
     ".erl",
+    ".fs",
+    ".fsh",
+    ".fsi",
+    ".fsx",
     ".cgi",
     ".swift",
     ".clj",
@@ -147,6 +151,8 @@ LANGUAGE_SOURCE_SUFFIXES = {
     "dart": {".dart"},
     "erlang": {".erl", ".hrl"},
     "elixir": {".ex", ".exs"},
+    "f#": {".fs", ".fsh", ".fsi", ".fsx"},
+    "fsharp": {".fs", ".fsh", ".fsi", ".fsx"},
     "go": {".go"},
     "haskell": {".hs", ".lhs"},
     "java": {".java"},
@@ -179,6 +185,10 @@ INLINE_TEST_SUFFIXES = {
     ".scala",
     ".dart",
     ".erl",
+    ".fs",
+    ".fsh",
+    ".fsi",
+    ".fsx",
     ".cgi",
     ".swift",
     ".clj",
@@ -239,6 +249,26 @@ INLINE_TEST_PATTERNS = {
         r"-include_lib\s*\(\s*[\"']eunit/include/eunit\.hrl[\"']\s*\)"
         r"|\b[A-Za-z0-9_]+_test(?:_|\s*\()"
         r"|\?(?:assert|assertEqual|assertMatch|assertException|assertError)\s*\("
+    ),
+    ".fs": re.compile(
+        r"\[\s*<(?:Fact|Theory|Test|TestCase(?:Source)?)>\s*\]"
+        r"|\b(?:testCase|testList|testProperty|ptestCase|ftestCase)\b"
+        r"|\bExpect\.[A-Za-z_]\w*\s+"
+    ),
+    ".fsh": re.compile(
+        r"\[\s*<(?:Fact|Theory|Test|TestCase(?:Source)?)>\s*\]"
+        r"|\b(?:testCase|testList|testProperty|ptestCase|ftestCase)\b"
+        r"|\bExpect\.[A-Za-z_]\w*\s+"
+    ),
+    ".fsi": re.compile(
+        r"\[\s*<(?:Fact|Theory|Test|TestCase(?:Source)?)>\s*\]"
+        r"|\b(?:testCase|testList|testProperty|ptestCase|ftestCase)\b"
+        r"|\bExpect\.[A-Za-z_]\w*\s+"
+    ),
+    ".fsx": re.compile(
+        r"\[\s*<(?:Fact|Theory|Test|TestCase(?:Source)?)>\s*\]"
+        r"|\b(?:testCase|testList|testProperty|ptestCase|ftestCase)\b"
+        r"|\bExpect\.[A-Za-z_]\w*\s+"
     ),
     ".swift": re.compile(
         r"\bimport\s+XCTest\b"
