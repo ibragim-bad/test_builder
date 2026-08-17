@@ -55,6 +55,7 @@ LANG_BY_EXTENSION = {
     ".scala": "scala",
     ".sc": "scala",
     ".dart": "dart",
+    ".erl": "erlang",
     ".lua": "lua",
     ".cgi": "perl",
     ".ex": "elixir",
@@ -1201,6 +1202,54 @@ def tree_sitter_elixir_definitions_for_file(
     return candidates
 
 
+def tree_sitter_erlang_definitions_for_file(
+    diff_file: DiffFile,
+    root,
+    source_bytes: bytes,
+) -> list[Candidate]:
+    """Extract Erlang function declarations from the tree-sitter Erlang grammar."""
+    candidates: list[Candidate] = []
+    for node in walk_tree(root):
+        if node_kind(node) != "fun_decl":
+            continue
+        clause = next(
+            (child for child in node_children(node) if node_kind(child) == "function_clause"),
+            None,
+        )
+        if clause is None:
+            continue
+        name_node = next(
+            (child for child in node_children(clause) if node_kind(child) == "atom"),
+            None,
+        )
+        if name_node is None:
+            continue
+        name = node_text(name_node, source_bytes).strip()
+        signature = compact_signature(node_text(node, source_bytes))
+        if not include_candidate("erlang", name, signature):
+            continue
+        args_node = next(
+            (child for child in node_children(clause) if node_kind(child) == "expr_args"),
+            None,
+        )
+        args = clean_parameter_text(node_text(args_node, source_bytes)) if args_node else ""
+        candidates.append(
+            Candidate(
+                name=name,
+                type="Function",
+                path=diff_file.path,
+                args=tuple(split_top_level_commas(args)) if args else (),
+                bases=(),
+                language="erlang",
+                signature=signature,
+                extraction_mode="tree_sitter",
+                visibility="public_or_referenced",
+                qualifier="",
+            )
+        )
+    return candidates
+
+
 def clean_perl_name(value: str) -> str:
     value = value.strip()
     if value.startswith("&"):
@@ -1345,6 +1394,8 @@ def tree_sitter_definitions_for_file(
         return tree_sitter_clojure_definitions_for_file(diff_file, root, source_bytes)
     if language == "elixir":
         return tree_sitter_elixir_definitions_for_file(diff_file, root, source_bytes)
+    if language == "erlang":
+        return tree_sitter_erlang_definitions_for_file(diff_file, root, source_bytes)
     if language == "perl":
         return tree_sitter_perl_definitions_for_file(diff_file, root, source_bytes)
 
@@ -1488,6 +1539,14 @@ def references_from_test_patch(
             continue
         if language == "perl":
             refs.update(perl_reference_names_from_tree(root, source_bytes))
+            continue
+        if language == "erlang":
+            for node in walk_tree(root):
+                if node_kind(node) != "atom":
+                    continue
+                value = node_text(node, source_bytes).strip()
+                if is_valid_identifier(value):
+                    refs.add(value)
             continue
         for node in walk_tree(root):
             if is_identifier_node(node):
