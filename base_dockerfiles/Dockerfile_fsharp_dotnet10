@@ -1,7 +1,8 @@
-# F# audit and execution-validation base image for repositories targeting .NET 10.
-# This versioned cohort is selected only for rows whose audited contract requires
-# the .NET 10 SDK/runtime; it intentionally keeps the SDK 8 base separate.
-FROM --platform=linux/amd64 mcr.microsoft.com/dotnet/sdk:10.0
+# Versioned F# audit and execution-validation image. The build launcher passes
+# an exact supported SDK version and publishes a distinct registry tag/digest
+# for each evidenced target-framework cohort.
+ARG DOTNET_SDK_VERSION=10.0
+FROM --platform=linux/amd64 mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION}
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC \
