@@ -3,7 +3,10 @@
 # for each evidenced target-framework cohort.
 ARG DOTNET_SDK_REPOSITORY=mcr.microsoft.com/dotnet/sdk
 ARG DOTNET_SDK_VERSION=10.0
+ARG DOTNET_SDK_TARBALL_URL=
 FROM --platform=linux/amd64 ${DOTNET_SDK_REPOSITORY}:${DOTNET_SDK_VERSION}
+
+ARG DOTNET_SDK_TARBALL_URL
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC \
@@ -44,9 +47,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zlib1g-dev \
  && rm -rf /var/lib/apt/lists/*
 
-RUN adduser --disabled-password --gecos '' nonroot \
+RUN if [ -n "$DOTNET_SDK_TARBALL_URL" ]; then \
+      mkdir -p /opt/dotnet \
+      && curl --fail --location --retry 5 --retry-all-errors "$DOTNET_SDK_TARBALL_URL" -o /tmp/dotnet-sdk.tar.gz \
+      && tar -xzf /tmp/dotnet-sdk.tar.gz -C /opt/dotnet \
+      && rm /tmp/dotnet-sdk.tar.gz; \
+    else \
+      ln -s /usr/share/dotnet /opt/dotnet; \
+    fi \
+ && test -x /opt/dotnet/dotnet \
+ && adduser --disabled-password --gecos '' nonroot \
  && mkdir -p /workspace/.dotnet /workspace/.nuget/packages /workspace/.cache \
  && chown -R nonroot:nonroot /workspace \
  && git config --system --add safe.directory '*'
+
+ENV DOTNET_ROOT=/opt/dotnet
+ENV PATH=/opt/dotnet:${PATH}
 
 WORKDIR /workspace
