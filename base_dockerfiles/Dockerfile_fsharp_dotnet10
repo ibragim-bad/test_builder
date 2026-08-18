@@ -1,8 +1,9 @@
 # Versioned F# audit and execution-validation image. The build launcher passes
 # an exact supported SDK version and publishes a distinct registry tag/digest
 # for each evidenced target-framework cohort.
+ARG DOTNET_SDK_REPOSITORY=mcr.microsoft.com/dotnet/sdk
 ARG DOTNET_SDK_VERSION=10.0
-FROM --platform=linux/amd64 mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION}
+FROM --platform=linux/amd64 ${DOTNET_SDK_REPOSITORY}:${DOTNET_SDK_VERSION}
 
 ARG DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC \
