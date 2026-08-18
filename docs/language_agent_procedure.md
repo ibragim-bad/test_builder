@@ -649,6 +649,49 @@ Before broad validation, verify that Matterhorn and SWAN parser names line up fo
 
 ## Phase 9: Execution Validation
 
+### Preserve Build Commands In The Effective EV Command
+
+Before rendering, inspect the active EV Dockerfile template and Matterhorn test
+harness to confirm whether they consume `install_config.build`. Do not assume
+that this field is executed merely because it is present in the audited schema.
+
+If the active EV path executes `install_config.test_cmd` but ignores
+`install_config.build`, create a run-local validation input derived from
+`audited_tasks.normalized.json`. For every row with a non-empty `build` list,
+preserve the audited command text and order by composing:
+
+```python
+build = install_config["build"]
+install_config["test_cmd"] = "\n".join(
+    ["set -e", *build, install_config["test_cmd"]]
+)
+install_config["build"] = []
+```
+
+This makes a build failure stop the test command and prevents the ignored field
+from silently dropping required work. In Matterhorn validity execution, the
+composed `test_cmd` runs once after the test patch and again after the golden
+patch, so the project is rebuilt for both the before and after observations.
+
+Apply this compatibility transformation only when the selected EV path really
+ignores `build`; otherwise the build would run twice. Do not modify the reviewed
+Phase 7 source artifact. Record the source and derived hashes, affected-row and
+command counts, and the exact transformation in a manifest. Validate that:
+
+- every derived row maps one-to-one to its reviewed source row;
+- command text and list order are unchanged apart from the explicit joining;
+- every moved row has an empty `build` list and the expected composed
+  `test_cmd`;
+- every untouched row retains its original `test_cmd`;
+- each composed command parses with the shell that Matterhorn will use, such as
+  `bash -n` for the current Bash harness;
+- Dockerfile rendering and the EV launch both use the derived input.
+
+Propagate the effective transformed `install_config` through candidate image
+build, SWAN validation, and final export unless a later runner explicitly
+executes `build` separately. Never restore a non-empty `build` list while also
+retaining the composed `test_cmd`, because that would duplicate the build.
+
 Render Dockerfiles first:
 
 ```bash
@@ -960,6 +1003,7 @@ Do not commit the external mapping file or the DVC-managed JSON directly. Record
 | Auditor unfinished | still running after 90 min | Treat as failed for this pass; extract only clean submits. |
 | Auditor LLM quota/rate error | 429 or misleading `tokens quota` text, especially with some real completions present | Treat as API rate/concurrency pressure first; lower auditor concurrency/back off; do not apply this cap to YT-only EV/image/SWAN work. |
 | Docker invalid reference format | uppercase stage/tag/image names | Lowercase `instance_id` before validation/image build and propagate consistently. |
+| EV silently ignores `install_config.build` | audited rows need a build, but the active template/harness only consumes `test_cmd` | Derive a run-local EV input that prepends the ordered build list to `test_cmd` under `set -e`, clears `build`, validates shell syntax and provenance, and propagates the effective config downstream. Do not transform runners that already execute `build`. |
 | YT validation slow tail | completed count stalls | Use large queued batches and call `yt.complete_operation(OP_ID)` when the tail dominates; download committed stdout and rerun only missing IDs. Avoid `abort_operation` for normal recovery because it may discard structured stdout. |
 | Empty `FAIL_TO_PASS` | validation summary | Reject row before image build. |
 | Non-empty `PASS_TO_FAIL` | validation summary | Reject row before image build. |
