@@ -1,0 +1,69 @@
+# Exact .NET 10.0.105 F# cohort with a local Docker daemon for repositories
+# whose test host is an Aspire/Testcontainers service.  The daemon is not
+# started as an image entrypoint: test commands opt in through
+# rebench-start-dockerd, keeping ordinary F# rows unchanged.
+ARG DOTNET_SDK_REPOSITORY=mcr.microsoft.com/dotnet/sdk
+ARG DOTNET_SDK_VERSION=10.0
+ARG DOTNET_SDK_TARBALL_URL=https://dotnetcli.blob.core.windows.net/dotnet/Sdk/10.0.105/dotnet-sdk-10.0.105-linux-x64.tar.gz
+FROM --platform=linux/amd64 ${DOTNET_SDK_REPOSITORY}:${DOTNET_SDK_VERSION}
+
+ARG DOTNET_SDK_TARBALL_URL
+
+ARG DEBIAN_FRONTEND=noninteractive
+ENV TZ=Etc/UTC \
+    DOTNET_CLI_HOME=/workspace/.dotnet \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_NOLOGO=1 \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
+    NUGET_PACKAGES=/workspace/.nuget/packages \
+    XDG_CACHE_HOME=/workspace/.cache \
+    XDG_CONFIG_HOME=/workspace/.config \
+    XDG_DATA_HOME=/workspace/.local/share
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bash \
+    build-essential \
+    ca-certificates \
+    clang \
+    cmake \
+    curl \
+    docker.io \
+    file \
+    git \
+    gnupg \
+    jq \
+    libgdiplus \
+    libicu-dev \
+    libpq-dev \
+    libssl-dev \
+    nodejs \
+    npm \
+    pkg-config \
+    python3 \
+    python3-pip \
+    python3-venv \
+    ripgrep \
+    unzip \
+    wget \
+    zip \
+    zlib1g-dev \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /opt/dotnet \
+ && curl --fail --location --retry 5 --retry-all-errors "$DOTNET_SDK_TARBALL_URL" -o /var/tmp/dotnet-sdk.tar.gz \
+ && tar -xzf /var/tmp/dotnet-sdk.tar.gz -C /opt/dotnet \
+ && rm /var/tmp/dotnet-sdk.tar.gz \
+ && test -x /opt/dotnet/dotnet \
+ && adduser --disabled-password --gecos '' nonroot \
+ && adduser nonroot docker \
+ && mkdir -p /workspace/.dotnet /workspace/.nuget/packages /workspace/.cache /var/lib/docker /var/tmp \
+ && chown -R nonroot:nonroot /workspace \
+ && git config --system --add safe.directory '*'
+
+COPY rebench-start-dockerd /usr/local/bin/rebench-start-dockerd
+RUN chmod 0755 /usr/local/bin/rebench-start-dockerd
+
+ENV DOTNET_ROOT=/opt/dotnet
+ENV PATH=/opt/dotnet:${PATH}
+
+WORKDIR /workspace

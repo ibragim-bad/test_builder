@@ -1,0 +1,73 @@
+FROM --platform=linux/amd64 docker.io/library/ubuntu:24.04 AS fortran_base
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG FPM_VERSION=0.13.0
+ARG FPM_SHA256=2e50a8649ac4136b9cf6b63c5d1b01adf26c02eedc18f32e16261c0ce655d46d
+
+ENV TZ=Etc/UTC \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    CI=true \
+    HOME=/workspace \
+    XDG_CACHE_HOME=/workspace/.cache \
+    XDG_CONFIG_HOME=/workspace/.config
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+    autoconf \
+    automake \
+    bash \
+    build-essential \
+    ca-certificates \
+    cmake \
+    curl \
+    file \
+    gfortran \
+    git \
+    git-lfs \
+    jq \
+    libblas-dev \
+    libcurl4-openssl-dev \
+    libfftw3-dev \
+    libhdf5-dev \
+    liblapack-dev \
+    libnetcdf-dev \
+    libnetcdff-dev \
+    libopenmpi-dev \
+    libssl-dev \
+    libtool \
+    make \
+    meson \
+    ninja-build \
+    openmpi-bin \
+    patch \
+    pkg-config \
+    python-is-python3 \
+    python3 \
+    python3-pip \
+    python3-venv \
+    unzip \
+    wget \
+    xz-utils \
+    zip \
+ && rm -rf /var/lib/apt/lists/*
+
+RUN curl --fail --location --retry 5 --retry-delay 5 --retry-all-errors \
+      "https://github.com/fortran-lang/fpm/releases/download/v${FPM_VERSION}/fpm-${FPM_VERSION}-linux-x86_64-gcc-12" \
+      -o /tmp/fpm \
+ && echo "${FPM_SHA256}  /tmp/fpm" | sha256sum -c - \
+ && install -m 0755 /tmp/fpm /usr/local/bin/fpm \
+ && rm /tmp/fpm
+
+RUN git lfs install --system \
+ && git config --system --add safe.directory '*' \
+ && install -d -m 0777 /workspace /workspace/.cache /workspace/.config \
+ && adduser --disabled-password --gecos '' nonroot \
+ && gfortran --version \
+ && fpm --version \
+ && cmake --version \
+ && meson --version \
+ && mpifort --version \
+ && pkg-config --exists blas lapack hdf5 netcdf-fortran
+
+WORKDIR /workspace

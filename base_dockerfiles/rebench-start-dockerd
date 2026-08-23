@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Start an isolated daemon only when a test contract explicitly needs Docker.
+set -euo pipefail
+
+if docker info >/dev/null 2>&1; then
+    exit 0
+fi
+
+log_file=/var/tmp/fsharp-dockerd.log
+pid_file=/var/tmp/fsharp-dockerd.pid
+mkdir -p /var/lib/docker /var/run /var/tmp
+rm -f "$pid_file"
+dockerd \
+    --host=unix:///var/run/docker.sock \
+    --data-root=/var/lib/docker \
+    --exec-root=/var/run/docker \
+    --storage-driver=vfs \
+    --iptables=false \
+    --ip-forward=false \
+    --bridge=none \
+    --pidfile="$pid_file" \
+    >"$log_file" 2>&1 &
+
+for _ in $(seq 1 45); do
+    if docker info >/dev/null 2>&1; then
+        exit 0
+    fi
+    sleep 1
+done
+
+cat "$log_file" >&2 || true
+exit 1

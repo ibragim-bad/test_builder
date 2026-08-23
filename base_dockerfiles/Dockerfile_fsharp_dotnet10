@@ -47,11 +47,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     zlib1g-dev \
  && rm -rf /var/lib/apt/lists/*
 
+# Matterhorn's execution image resets PATH and otherwise selects the SDK
+# inherited from the MCR layer.  Exact cohorts also expose their SDK from the
+# standard /usr/local/bin path to preserve the selected host under that reset.
 RUN if [ -n "$DOTNET_SDK_TARBALL_URL" ]; then \
       mkdir -p /opt/dotnet \
       && curl --fail --location --retry 5 --retry-all-errors "$DOTNET_SDK_TARBALL_URL" -o /tmp/dotnet-sdk.tar.gz \
       && tar -xzf /tmp/dotnet-sdk.tar.gz -C /opt/dotnet \
-      && rm /tmp/dotnet-sdk.tar.gz; \
+      && rm /tmp/dotnet-sdk.tar.gz \
+      && ln -sfn /opt/dotnet/dotnet /usr/local/bin/dotnet; \
     else \
       ln -s /usr/share/dotnet /opt/dotnet; \
     fi \
